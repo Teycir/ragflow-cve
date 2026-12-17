@@ -36,6 +36,7 @@ all proof was produced locally against the checked-out source.
 | 2026-12-17T16:51:36Z | Model-level and service-level PoCs pass against local loopback servers; negative control confirms strict guard rejects loopback | [evidence/02_service_e2e_test.txt](evidence/02_service_e2e_test.txt) · [evidence/03_models_probe_test.txt](evidence/03_models_probe_test.txt) |
 | 2026-12-17T16:52:58Z | Report generated; no vendor contact or CNA submission made yet | [report](cve-submission/report_20261217_164937.md) |
 | 2026-12-17T17:05:27Z | HTTP-level end-to-end PoC added and passes across the real Gin routes (`/api/v1/providers`, `/api/v1/providers/Nace/instances`, `/api/v1/file/ocr`); `reproduce_all.sh` prints `ALL POCS PASSED` | [evidence/05_http_e2e_test.txt](evidence/05_http_e2e_test.txt) |
+| 2026-12-17 | Duplicate check: no public Nace NDI OCR SSRF report; main still at `9f68f4f`; fixed login route in live exploit script and code line refs in advisory | this file |
 
 ## Vulnerabilities found
 
@@ -105,10 +106,18 @@ authenticated user (self-registered tenant owner)
 - API surface: `PUT /api/v1/providers`,
   `POST /api/v1/providers/Nace/instances`, `POST /api/v1/file/ocr`
 
-Distinctness from prior work: GitHub issue #22870 / CVE-2026-49951 concerned
-provider `base_url` SSRF in earlier code and was fixed before commit `e794958`;
-GitHub issue #23587 / PR #23591 concerns Nace same-origin key handling, not the
-NDI transport. No public report of this Nace NDI path was found.
+Distinctness from prior work:
+
+- CVE-2026-49951 affects RAGFlow < 0.27.0 in the Python backend
+  (`POST /v1/llm/set_api_key` in `api/apps/llm_app.py`); it is an older,
+  separate path.
+- GitHub issue #22870 (open) covers provider `base_url` SSRF on the connection
+  and model-listing endpoints, with a proposed fix in PR #22933. It does not
+  cover the Nace NDI OCR transport or the `/api/v1/file/ocr` path.
+- GitHub issue #23587 / PR #23591 cover saved-key forwarding for Nace, not the
+  NDI transport.
+- No public report of this Nace NDI OCR SSRF path was found on 2026-12-17.
+  `origin/main` was still at `9f68f4f` (the reviewed commit).
 
 ## Severity
 

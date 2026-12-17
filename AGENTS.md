@@ -34,9 +34,11 @@ current as of 2026-12-17.
 - Fixed POST body; `Authorization: Bearer <apiKey>` from the attacker's own
   provider instance.
 - Error readback: non-2xx JSON `code`/`message` clipped to 300 runes.
-- Distinct from CVE-2026-49951 (earlier provider `base_url` SSRF, fixed before
-  commit `e794958`) and from issue #23587 / PR #23591 (Nace same-origin key
-  handling).
+- Distinct from CVE-2026-49951 (RAGFlow < 0.27.0 Python backend
+  `set_api_key` endpoint) and from issue #22870 (open; provider connection and
+  model-list endpoints; proposed fix PR #22933). Also distinct from issue
+  #23587 / PR #23591 (Nace saved-key forwarding). No public report of the Nace
+  NDI OCR path was found on 2026-12-17; main was still at `9f68f4f`.
 
 ## Where to look
 
