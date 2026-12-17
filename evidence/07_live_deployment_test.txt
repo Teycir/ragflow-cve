@@ -5,7 +5,7 @@ Deployment
 ----------
 Image: infiniflow/ragflow:nightly (image created 2026-12-17T13:14:59Z)
 Image version: cat /ragflow/VERSION -> v1.1.0-289-g9f68f4f8b
-This matches commit 9f68f4f8b38ca9c1e5d482d5df2b991f9ad648d5 (289 commits after v1.1.0).
+This matches commit 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5 (289 commits after v1.1.0).
 Stack: compose services es01, kvrocks, minio, mysql, nats, ragflow-cpu.
 Health: GET /api/v1/system/healthz ->
 {"db":"ok","redis":"ok","doc_engine":"ok","storage":"ok","message_queue":"ok","status":"ok"}
