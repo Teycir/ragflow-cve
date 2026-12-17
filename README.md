@@ -49,6 +49,7 @@ was tested live (2026-12-17).
 | 2026-12-17T18:14:27Z | v0.3 report generated with live deployment evidence; chronology metadata separated original PoC verification (16:51:36Z) from live verification (18:06Z); superseded by v0.3.1 | commit `d24f1f8` |
 | 2026-12-17T18:26:36Z | v0.3.1 report corrects the commit-hash typo in live evidence, regenerates evidence checksums, removes the dangling policy reference, and renames the report to `report_20261217_182636.md`; no vendor contact yet | [report v0.3.1](cve-submission/report_20261217_182636.md) |
 | 2026-12-17 | Repository made public at https://github.com/Teycir/ragflow-cve (tag v0.3.1); vendor notice sent to support@ragflow.io; no CVE or CNA submission yet | [disclosure/2026-12-17-vendor-notice.eml](disclosure/2026-12-17-vendor-notice.eml) |
+| **2026-12-17** | **VulnCheck CNA submission** — tracker `552c7e52-38db-4d1f-8961-ea0f8d6fc2b0` submitted for RT-01 | [disclosure/contact-log.md](disclosure/contact-log.md) |
 
 **Novelty:** RT-01 is a new Nace NDI OCR SSRF path. No public report, CVE, or issue covers it as of 2026-12-17. The closest reports cover different endpoints or versions.
 
@@ -58,7 +59,7 @@ was tested live (2026-12-17).
 
 | ID | Vulnerability | Severity | CVSS 3.1 | CWE | Status |
 |---|---|---|---|---|---|
-| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | Medium | 5.0 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs; live local Docker deployment); no CVE; vendor notified 2026-12-17 |
+| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | Medium | 5.0 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs; live local Docker deployment); vendor notified 2026-12-17; VulnCheck submitted 2026-12-17 (`552c7e52-38db-4d1f-8961-ea0f8d6fc2b0`); no CVE yet |
 
 Details, evidence, and PoCs: [`cve-submission/report_20261217_182636.md`](cve-submission/report_20261217_182636.md) · Submission drafts: [`cve-submission/`](cve-submission/) · Disclosure contact log: [`disclosure/contact-log.md`](disclosure/contact-log.md)
 

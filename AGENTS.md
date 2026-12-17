@@ -21,8 +21,8 @@ current as of 2026-12-17.
   does not contain the driver. No fixed commit at the checked HEAD.
 - **Fix status:** no fix recorded; vendor notified by email to support@ragflow.io on 2026-12-17.
 - **CVE:** none. Do not invent one.
-- **Disclosure:** private. Escrow record `RAGFLOW-NDI-SSRF-01` sealed
-  2026-12-17 (private local escrow, not in this repository).
+- **Disclosure:** public (`https://github.com/Teycir/ragflow-cve`). Escrow record `RAGFLOW-NDI-SSRF-01` sealed
+  2026-12-17 (private local escrow, not in this repository). Vendor notified 2026-12-17 (`support@ragflow.io`); VulnCheck submitted 2026-12-17 (report `552c7e52-38db-4d1f-8961-ea0f8d6fc2b0`).
 
 ## Findings
 
