@@ -1,0 +1,7 @@
+UTC: 2026-12-17T16:49:50Z
+HEAD: 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5
+Remote main: 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5	refs/heads/main
+Status after removing probe tests:
+
+Last commit touching nace_ndi.go:
+e79495805427adb2290ebc330baee2a760119114 2026-12-10T13:33:33+08:00 feat(datasets): rebuild a dataset index, and stop scoping wide searches by id (#23397)

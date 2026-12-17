@@ -1,0 +1,8 @@
+UTC: 2026-12-17T16:49:49Z
+Command: cd ~/audits/ragflow && CGO_ENABLED=0 go test ./internal/entity/models -run TestZZProbeNaceNDILoopbackAndErrorLeak -count=1 -v
+--- output ---
+=== RUN   TestZZProbeNaceNDILoopbackAndErrorLeak
+    zz_probe_nace_ndi_ssrf_test.go:35: hits=1 err=nace: parse: status 403: probe_denied: INTERNAL-ONLY-MARKER-9f3a
+--- PASS: TestZZProbeNaceNDILoopbackAndErrorLeak (0.01s)
+PASS
+ok  	ragflow/internal/entity/models	0.022s

@@ -1,0 +1,14 @@
+UTC: 2026-12-17T16:51:36Z
+Command: cd ~/audits/ragflow && CGO_ENABLED=0 go test ./internal/service -run TestZZProbeNaceNDIServiceE2E -count=1 -v
+--- output ---
+=== RUN   TestZZProbeNaceNDIServiceE2E
+    zz_probe_nace_ndi_chain_test.go:47: negative control: strict AssertURLSafe rejects loopback: URL resolves to a non-public address (127.0.0.1), which is not allowed
+    zz_probe_nace_ndi_chain_test.go:73: ndi-parse-low@probe@Nace -> code=500 err=nace: parse: status 403: probe_denied: INTERNAL-ONLY-MARKER-9f3a
+    zz_probe_nace_ndi_chain_test.go:79: ndi-parse-low@probe2@Nace -> code=500 err=nace: parse: job probejob failed: probe_failed: PROBE-2XX
+    zz_probe_nace_ndi_chain_test.go:84: loopback saw: POST /v1/documents/parse?wait_seconds=0 body={"figures":{"mode":"include"},"output":{"formats":["markdown","blocks"],"include_page_markers":false,"table_format":"markdown"},"parse_mode":"low","source":{"file_name":"a.pdf","type":"url","url":"https://example.com/a.pdf"}}
+    zz_probe_nace_ndi_chain_test.go:84: loopback saw: POST /internal/admin?x=1 body={"figures":{"mode":"include"},"output":{"formats":["markdown","blocks"],"include_page_markers":false,"table_format":"markdown"},"parse_mode":"low","source":{"file_name":"a.pdf","type":"url","url":"https://example.com/a.pdf"}}
+    zz_probe_nace_ndi_chain_test.go:84: loopback saw: GET /internal/admin?x=1 body=
+    zz_probe_nace_ndi_chain_test.go:84: loopback saw: DELETE /internal/admin?x=1 body=
+--- PASS: TestZZProbeNaceNDIServiceE2E (0.02s)
+PASS
+ok  	ragflow/internal/service	0.052s

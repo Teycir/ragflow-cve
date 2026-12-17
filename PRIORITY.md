@@ -1,0 +1,39 @@
+# Priority record — RAGFlow Nace NDI OCR SSRF
+
+Citation-ready statement of authorship and first disclosure. Cite this file
+with the repository URL once the repository is public.
+
+| Field | Value |
+|---|---|
+| Finding | Authenticated SSRF in Nace NDI OCR `base_url` (attacker-chosen host, port, path, query) |
+| Finding ID | RT-01 / RAGFLOW-NDI-SSRF-01 |
+| Affected | `infiniflow/ragflow` @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (verified 2026-12-17) |
+| Reporter | Teycir (<https://github.com/Teycir>) |
+| Public report | not yet public (private repository) |
+| Vendor notified | not yet |
+| CVE | none assigned |
+| GHSA | none |
+| CNA | none yet |
+| Priority escrow | `RAGFLOW-NDI-SSRF-01`, sealed 2026-12-17 with GPG signature and OpenTimestamps receipt (`/home/teycir/BugBounty/private/RAGFLOW-NDI-SSRF-01`) |
+| Report | `cve-submission/report_20261217_164937.md` — sha256 `40c81d498f68929d5801c2b25d1da1e0d68fc1c10d131b2954d79a853d448cd2` |
+
+## Basis for priority
+
+- The full report and evidence were generated and timestamped on 2026-12-17
+  before any vendor contact or public disclosure.
+- The escrow record holds SHA-256 hashes, a GPG signature and an
+  OpenTimestamps receipt over the signed manifest.
+- The Nace NDI driver was introduced on 2026-12-10 in commit
+  `e79495805427adb2290ebc330baee2a760119114`.
+
+## Independent timestamps
+
+- OpenTimestamps receipt: `priority/timestamps/manifest-v1.json.ots`
+  (pending Bitcoin confirmation; manifest sha256
+  `0ac167973de2633e3ca35863d08c24843af6768bbb0cb83fbce83d0a0161c0fe`).
+
+## Not claimed
+
+- No CVE ID, no GHSA, and no vendor acknowledgement.
+- Severity is the reporter's own estimate.
+- Credit for the finding; this is not a claim that no one else found it earlier.

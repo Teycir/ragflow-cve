@@ -1,0 +1,66 @@
+{
+  "schema": "cve-repo-advisory/1",
+  "repo": "Teycir/ragflow-cve",
+  "as_of": "2026-12-17",
+  "source_of_truth": "This repository's own files. Null means not recorded here; never infer or invent values.",
+  "title": "RAGFlow: authenticated SSRF in Nace NDI OCR base_url (RT-01)",
+  "product": {
+    "name": "infiniflow/ragflow (v1.1.0 line)",
+    "upstream": "https://github.com/infiniflow/ragflow"
+  },
+  "summary": "The Nace NDI OCR driver uses the lenient AssertURLSchemeSafe check instead of strict AssertURLSafe. It accepts loopback and private hosts. A tenant owner sets base_url; a '#' fragment hides the driver path suffix, so the attacker controls host, port, path, and query. The server sends POST, and on a 2xx JSON job_id also GET and DELETE, to the chosen internal endpoint.",
+  "affected": "commit 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5 (verified 2026-12-17). Nace NDI driver added in e794958 (2026-12-10, PR #23397).",
+  "fix_status": "No fix recorded; no vendor contact made yet.",
+  "cwe": ["CWE-918"],
+  "findings": [
+    {
+      "id": "RT-01",
+      "title": "Authenticated SSRF in Nace NDI OCR base_url allows arbitrary internal HTTP requests",
+      "severity": "High",
+      "cvss_version": "3.1",
+      "cvss_score": 7.2,
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N",
+      "cwe": ["CWE-918"],
+      "cve": null,
+      "status": "Confirmed by local source audit and service-level PoC; no vendor contact or CNA submission yet",
+      "note": "Any authenticated user; self-registration creates a personal tenant with role owner."
+    }
+  ],
+  "cve": {
+    "ids": [],
+    "status": "No CVE assigned."
+  },
+  "related_cves": [
+    "CVE-2026-49951"
+  ],
+  "disclosure": "Private discovery stage. Escrow record RAGFLOW-NDI-SSRF-01 sealed 2026-12-17. No vendor notice or CNA submission yet.",
+  "status": "Confirmed on commit 9f68f4f; no CVE; repository private.",
+  "notes": [
+    "CVE-2026-49951 concerned an earlier provider base_url SSRF path and was fixed before commit e794958; RT-01 is a separate Nace NDI transport issue."
+  ],
+  "files": {
+    "readme": "README.md",
+    "reports": [
+      "cve-submission/report_20261217_164937.md"
+    ],
+    "status_records": [
+      "PRIORITY.md"
+    ],
+    "poc": [
+      "pocs/"
+    ],
+    "evidence": [
+      "evidence/"
+    ],
+    "submission": [
+      "cve-submission/"
+    ],
+    "disclosure": [
+      "disclosure/"
+    ],
+    "assigned_cve_records": [],
+    "checksums": [
+      "evidence/SHA256SUMS.txt"
+    ]
+  }
+}

@@ -1,0 +1,294 @@
+UTC: 2026-12-17T16:50:01Z
+=== internal/entity/models/nace_ndi.go:168-188 (lenient transport used by NDI calls) ===
+   168	// naceNDISchemeSafeTransport refuses a request whose URL scheme or host the
+   169	// repo's lenient guard rejects; private hosts are allowed, because the API
+   170	// base URL is the operator's choice.
+   171	type naceNDISchemeSafeTransport struct{ base http.RoundTripper }
+   172	
+   173	func (t naceNDISchemeSafeTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+   174		if err := common.AssertURLSchemeSafe(req.URL.String()); err != nil {
+   175			return nil, err
+   176		}
+   177		return t.base.RoundTrip(req)
+   178	}
+   179	
+   180	// ndiClient is the client of every NDI API call. It follows no redirect: the
+   181	// redirect answer itself comes back, as a refused call, so neither the key,
+   182	// the idempotency key nor a request body goes to another place.
+   183	func (m *NaceModel) ndiClient() *http.Client {
+   184		return &http.Client{
+   185			Transport:     naceClientTransport{base: naceNDISchemeSafeTransport{base: naceNDITransport(naceNDIAPITransport)}},
+   186			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+   187		}
+   188	}
+=== internal/entity/models/nace_ndi.go:978-1058 (error body extraction) ===
+   978	func naceNDIDo(client *http.Client, req *http.Request, out any) error {
+   979		resp, err := client.Do(req)
+   980		if err != nil {
+   981			return naceNDIRedactError(err)
+   982		}
+   983		defer resp.Body.Close()
+   984		if resp.StatusCode < 200 || resp.StatusCode > 299 {
+   985			body, readErr := readModelErrorBody(resp.Body)
+   986			if readErr != nil {
+   987				return &naceNDIError{Status: resp.StatusCode, Message: "failed to read error response", Err: readErr}
+   988			}
+   989			apiErr := naceNDIErrorFrom(resp.StatusCode, body)
+   990			switch resp.StatusCode {
+   991			case http.StatusTooManyRequests, http.StatusServiceUnavailable, naceNDIStatusOverloaded:
+   992				apiErr.RetryAfter = naceNDIRetryAfter(resp.Header.Get("Retry-After"), time.Now())
+   993			}
+   994			if apiErr.RequestID != "" {
+   995				common.Warn("Nace NDI: request refused", zap.String("method", req.Method), zap.String("path", req.URL.Path), zap.Int("status", apiErr.Status), zap.String("code", apiErr.Code), zap.String("request_id", apiErr.RequestID))
+   996			}
+   997			return apiErr
+   998		}
+   999		body, err := io.ReadAll(io.LimitReader(resp.Body, naceNDIMaxResponseBytes+1))
+  1000		if err == nil && int64(len(body)) > naceNDIMaxResponseBytes {
+  1001			err = fmt.Errorf("response body exceeds %d bytes", naceNDIMaxResponseBytes)
+  1002		}
+  1003		if err != nil {
+  1004			return &naceNDIBadAnswer{err: fmt.Errorf("failed to read response: %w", err), jobID: naceNDIPartialJobID(body)}
+  1005		}
+  1006		if reply, ok := out.(*naceNDIDeleteReply); ok {
+  1007			reply.status, reply.retryAfter = resp.StatusCode, naceNDIRetryAfter(resp.Header.Get("Retry-After"), time.Now())
+  1008			return nil
+  1009		}
+  1010		if out == nil {
+  1011			return nil
+  1012		}
+  1013		if err := json.Unmarshal(body, out); err != nil {
+  1014			// Malformed JSON fills nothing, so the job id is read leniently, as
+  1015			// from a cut-short answer.
+  1016			return &naceNDIBadAnswer{err: fmt.Errorf("failed to parse response: %w", err), jobID: naceNDIPartialJobID(body)}
+  1017		}
+  1018		return nil
+  1019	}
+  1020	
+  1021	// naceNDIBadAnswer is a 2xx answer that was cut short or did not decode: the
+  1022	// call may have taken effect although its result is unknown. jobID is the job
+  1023	// id read from the part that arrived or from the malformed answer, if any.
+  1024	type naceNDIBadAnswer struct {
+  1025		err   error
+  1026		jobID string
+  1027	}
+  1028	
+  1029	// naceNDIJobIDPattern finds the job id near the start of a cut-short answer.
+  1030	var naceNDIJobIDPattern = regexp.MustCompile(`"job_id"\s*:\s*"([^"\\]{1,200})"`)
+  1031	
+  1032	func naceNDIPartialJobID(body []byte) string {
+  1033		if match := naceNDIJobIDPattern.FindSubmatch(body[:min(len(body), 4096)]); match != nil {
+  1034			return string(match[1])
+  1035		}
+  1036		return ""
+  1037	}
+  1038	
+  1039	func (e *naceNDIBadAnswer) Error() string { return e.err.Error() }
+  1040	func (e *naceNDIBadAnswer) Unwrap() error { return e.err }
+  1041	
+  1042	// naceNDIErrorFrom keeps the provider's error code and a shortened message.
+  1043	func naceNDIErrorFrom(status int, body []byte) *naceNDIError {
+  1044		var envelope struct {
+  1045			Error     *naceNDIErrorDetail `json:"error"`
+  1046			RequestID string              `json:"request_id"`
+  1047		}
+  1048		if json.Unmarshal(body, &envelope) == nil && envelope.Error != nil {
+  1049			requestID := envelope.RequestID
+  1050			if requestID == "" {
+  1051				requestID = envelope.Error.RequestID
+  1052			}
+  1053			return &naceNDIError{Status: status, Code: naceNDIClip(envelope.Error.Code), Message: naceNDIClip(envelope.Error.Message), Retryable: envelope.Error.Retryable, RequestID: naceNDIClip(requestID)}
+  1054		}
+  1055		// A body that is not an NDI error (a proxy page, for example) is not
+  1056		// quoted: the status says enough.
+  1057		return &naceNDIError{Status: status}
+  1058	}
+=== internal/entity/models/nace_ndi.go:1080-1091 (300-rune clip) ===
+  1080	func naceNDIClip(text string) string {
+  1081		text = naceNDIURLPattern.ReplaceAllStringFunc(text, naceNDIRedactURL)
+  1082		text = naceNDIQueryPattern.ReplaceAllString(text, "")
+  1083		for _, secret := range naceNDISecretPatterns {
+  1084			text = secret.pattern.ReplaceAllString(text, secret.replace)
+  1085		}
+  1086		runes := []rune(strings.Join(strings.Fields(text), " "))
+  1087		if len(runes) > naceNDIMaxErrorText {
+  1088			return string(runes[:naceNDIMaxErrorText]) + "..."
+  1089		}
+  1090		return string(runes)
+  1091	}
+=== internal/service/model_service.go:861-915 (base_url accepted from request) ===
+   861	func (m *ModelProviderService) CreateProviderInstance(ctx context.Context, providerIDOrName, instanceName, apiKey, baseURL, region string, modelInfo []CreateInstanceModelInfo) (common.ErrorCode, error) {
+   862		providerIDOrName = strings.TrimSpace(providerIDOrName)
+   863		apiKey = strings.TrimSpace(apiKey)
+   864		baseURL = strings.TrimSpace(baseURL)
+   865		region = strings.TrimSpace(region)
+   866	
+   867		// Built-in-advertised providers have no DB row until first instance creation.
+   868		if err := builtinProviderHook().ensureProvider(ctx, providerIDOrName); err != nil {
+   869			return common.CodeServerError, err
+   870		}
+   871	
+   872		provider, err := m.resolveProviderInTenant(ctx, providerIDOrName, permission.OperationCreate)
+   873		if err != nil {
+   874			if permissionresponse.IsPermissionError(err) {
+   875				code, normalizedErr := permissionresponse.NormalizeHidden(err)
+   876				return code, normalizedErr
+   877			}
+   878			return common.CodeNotFound, fmt.Errorf("provider '%s' does not exist", providerIDOrName)
+   879		}
+   880		instanceID := common.GenerateToken()
+   881	
+   882		extra := make(map[string]string)
+   883		extra["region"] = region
+   884		extra["base_url"] = baseURL
+   885		extraByte, err := json.Marshal(extra)
+   886		if err != nil {
+   887			return common.CodeServerError, fmt.Errorf("fail to marshal extra: %w", err)
+   888		}
+   889		extraStr := string(extraByte)
+   890	
+   891		tenantModelInstance := &entity.TenantModelInstance{
+   892			ID:           instanceID,
+   893			InstanceName: instanceName,
+   894			ProviderID:   provider.ID,
+   895			APIKey:       apiKey,
+   896			Status:       "active",
+   897			Extra:        extraStr,
+   898		}
+   899		err = dao.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+   900			if err := m.modelInstanceDAO.Create(ctx, tx, tenantModelInstance); err != nil {
+   901				return err
+   902			}
+   903			if err := permission.NewDatabaseChecker(tx).GrantResourceOwner(ctx, permission.ResourceRef{
+   904				Kind: permission.ResourceKindModelInstance, ID: tenantModelInstance.ID,
+   905			}); err != nil {
+   906				return err
+   907			}
+   908			return m.addModelsToNewInstance(ctx, tx, provider, tenantModelInstance, modelInfo)
+   909		})
+   910		if err != nil {
+   911			return common.CodeServerError, fmt.Errorf("fail to create model instance: %w", err)
+   912		}
+   913	
+   914		return common.CodeSuccess, nil
+   915	}
+=== internal/service/model_service.go:919-940 (factory default models on empty model_info) ===
+   919	func (m *ModelProviderService) addModelsToNewInstance(ctx context.Context, db *gorm.DB, provider *entity.TenantModelProvider, instance *entity.TenantModelInstance, modelInfo []CreateInstanceModelInfo) error {
+   920		if len(modelInfo) > 0 {
+   921			for _, model := range modelInfo {
+   922				if err := m.addModelToInstance(ctx, db, provider, instance, model); err != nil {
+   923					return err
+   924				}
+   925			}
+   926			return nil
+   927		}
+   928		// model_info not provided — add all factory default models.
+   929		factoryProvider := dao.GetModelProviderManager().FindProvider(provider.ProviderName)
+   930		if factoryProvider == nil {
+   931			return nil
+   932		}
+   933		for _, llm := range factoryProvider.Models {
+   934			extraMap := make(map[string]interface{})
+   935			if llm.Tools != nil {
+   936				extraMap["is_tools"] = llm.Tools.Support
+   937			}
+   938			if llm.Thinking != nil {
+   939				extraMap["thinking"] = llm.Thinking.DefaultValue
+   940			}
+=== internal/handler/providers.go:1596-1655 (OCR request shape) ===
+  1596	type OCRFileRequest struct {
+  1597		ProviderName *string `json:"provider_name"`
+  1598		InstanceName *string `json:"instance_name"`
+  1599		ModelName    *string `json:"model_name"`
+  1600		ModelID      *string `json:"model_id"`
+  1601		Content      []byte  `json:"content"`
+  1602		URL          *string `json:"url"`
+  1603	}
+  1604	
+  1605	func (h *ProviderHandler) OCRFile(c *gin.Context) {
+  1606		ctx := c.Request.Context()
+  1607		var req OCRFileRequest
+  1608		if err := c.ShouldBindJSON(&req); err != nil {
+  1609			println("JSON bind error: %v (type: %T)", err, err)
+  1610			common.RespondError(c, common.CodeBadRequest, err.Error())
+  1611			return
+  1612		}
+  1613	
+  1614		if req.ModelID == nil {
+  1615			if req.ProviderName == nil || *req.ProviderName == "" {
+  1616				common.Respond(c, http.StatusBadRequest, 400, nil, "Provider name is required")
+  1617				return
+  1618			}
+  1619	
+  1620			if req.InstanceName == nil || *req.InstanceName == "" {
+  1621				common.Respond(c, http.StatusBadRequest, 400, nil, "Instance name is required")
+  1622				return
+  1623			}
+  1624	
+  1625			if req.ModelName == nil || *req.ModelName == "" {
+  1626				common.Respond(c, http.StatusBadRequest, 400, nil, "Model name is required")
+  1627				return
+  1628			}
+  1629		} else {
+  1630			if *req.ModelID == "" {
+  1631				common.Respond(c, http.StatusBadRequest, 400, nil, "Model ID is empty")
+  1632				return
+  1633			}
+  1634		}
+  1635	
+  1636		modelRef := ""
+  1637		if req.ModelID != nil {
+  1638			modelRef = *req.ModelID
+  1639		} else {
+  1640			modelRef = fmt.Sprintf("%s@%s@%s", *req.ModelName, *req.InstanceName, *req.ProviderName)
+  1641		}
+  1642	
+  1643		OCRConfig := models.OCRConfig{}
+  1644	
+  1645		// Non-stream response
+  1646		var response *models.OCRFileResponse
+  1647		var errorCode common.ErrorCode
+  1648		var err error
+  1649	
+  1650		response, errorCode, err = h.modelCallService.OCRFile(ctx, modelRef, req.Content, req.URL, &OCRConfig)
+  1651		if err != nil {
+  1652			common.RespondError(c, errorCode, err.Error())
+  1653			return
+  1654		}
+  1655	
+=== internal/router/router.go:480-514 (routes) ===
+   480				// provider pool route group
+   481				provider := v1.Group("/providers", ToggleModel())
+   482				{
+   483					provider.GET("", r.providerHandler.ListProviders)
+   484					provider.PUT("", r.providerHandler.AddProvider)
+   485					provider.GET("/:provider_id_or_name", r.providerHandler.ShowProvider)
+   486					provider.DELETE("/:provider_id_or_name", r.providerHandler.DeleteProvider)
+   487					provider.GET("/:provider_id_or_name/models", r.providerHandler.ListModels)
+   488					provider.GET("/:provider_id_or_name/models/:model_name", r.providerHandler.ShowModel)
+   489					provider.POST("/:provider_id_or_name/instances", r.providerHandler.CreateProviderInstance)
+   490					provider.GET("/:provider_id_or_name/instances", r.providerHandler.ListProviderInstances)
+   491					provider.GET("/:provider_id_or_name/instances/:instance_id_or_name", r.providerHandler.ShowProviderInstance)
+   492					provider.GET("/:provider_id_or_name/instances/:instance_id_or_name/balance", r.providerHandler.ShowInstanceBalance)
+   493					provider.GET("/:provider_id_or_name/instances/:instance_id_or_name/connection", r.providerHandler.CheckInstanceConnection)
+   494					provider.POST("/:provider_id_or_name/connection", r.providerHandler.CheckConnection)
+   495					provider.GET("/:provider_id_or_name/instances/:instance_id_or_name/tasks", r.providerHandler.ListTasks)
+   496					provider.GET("/:provider_id_or_name/instances/:instance_id_or_name/tasks/:task_id", r.providerHandler.ShowTask)
+   497					provider.PUT("/:provider_id_or_name/instances/:instance_id_or_name", r.providerHandler.AlterProviderInstance)
+   498					provider.DELETE("/:provider_id_or_name/instances", r.providerHandler.DropProviderInstance)
+   499					provider.GET("/:provider_id_or_name/instances/:instance_id_or_name/models", r.providerHandler.ListInstanceModels)
+   500					provider.PATCH("/:provider_id_or_name/instances/:instance_id_or_name/models/*model_name", r.providerHandler.AlterModel)
+   501					provider.POST("/:provider_id_or_name/instances/:instance_id_or_name/models", r.providerHandler.AddModel)
+   502					provider.DELETE("/:provider_id_or_name/instances/:instance_id_or_name/models", r.providerHandler.DropInstanceModels)
+   503				}
+   504	
+   505				// command is for CLI
+   506				command := v1
+   507				{
+   508					command.POST("/chat/to-model", r.providerHandler.ChatToModel)
+   509					command.POST("/embeddings", r.providerHandler.EmbedText)
+   510					command.POST("/rerank", r.providerHandler.RerankDocument)
+   511					command.POST("/audio/transcriptions", r.providerHandler.TranscribeAudio)
+   512					command.POST("/audio/speech", r.providerHandler.AudioSpeech)
+   513					command.POST("/file/ocr", r.providerHandler.OCRFile)
+   514					command.POST("/file/parse", r.providerHandler.ParseFile)

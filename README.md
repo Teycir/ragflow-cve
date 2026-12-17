@@ -1,0 +1,201 @@
+# ragflow-cve — RT-01 proof pack
+
+CVE submission pack for a confirmed authenticated server-side request forgery
+(SSRF) vulnerability in the Nace NDI OCR path of
+[infiniflow/ragflow](https://github.com/infiniflow/ragflow). Verified on source
+checked out at commit `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (v1.1.0 line).
+
+The finding is a new engagement (2026-12-17) and replaces the earlier
+2026-12-06 audit scaffold. No live production RAGFlow deployment was tested;
+all proof was produced locally against the checked-out source.
+
+## Contents
+
+- [Contents](#contents)
+- [Timeline](#timeline)
+- [Vulnerabilities found](#vulnerabilities-found)
+- [The bug, simply](#the-bug-simply)
+- [Attack path](#attack-path)
+- [Potential harm](#potential-harm)
+- [Affected](#affected)
+- [Severity](#severity)
+- [What is proven](#what-is-proven)
+- [Repo layout](#repo-layout)
+- [Reproduce](#reproduce)
+- [Report metadata](#report-metadata)
+- [Disclosure status](#disclosure-status)
+- [Evidence](#evidence)
+- [License](#license)
+
+## Timeline
+
+| UTC | Event | Proof |
+|---|---|---|
+| 2026-12-10 | Nace NDI OCR driver introduced in commit `e79495805427adb2290ebc330baee2a760119114` (PR #23397) | source history |
+| 2026-12-17T16:49:50Z | Environment and HEAD verified (`9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5`) | [evidence/01_environment.txt](evidence/01_environment.txt) |
+| 2026-12-17T16:51:36Z | Model-level and service-level PoCs pass against local loopback servers; negative control confirms strict guard rejects loopback | [evidence/02_service_e2e_test.txt](evidence/02_service_e2e_test.txt) · [evidence/03_models_probe_test.txt](evidence/03_models_probe_test.txt) |
+| 2026-12-17T16:52:58Z | Report generated; no vendor contact or CNA submission made yet | [report](cve-submission/report_20261217_164937.md) |
+
+## Vulnerabilities found
+
+| ID | Vulnerability | Severity | CVSS 3.1 | CWE | Status |
+|---|---|---|---|---|---|
+| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | High | 7.2 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | CWE-918 | Confirmed (local service-level PoC); no CVE; vendor not yet notified |
+
+Details, evidence, and PoCs: [`cve-submission/report_20261217_164937.md`](cve-submission/report_20261217_164937.md) · Submission drafts: [`cve-submission/`](cve-submission/) · Disclosure contact log: [`disclosure/contact-log.md`](disclosure/contact-log.md)
+
+## The bug, simply
+
+RAGFlow normally checks outbound model-provider URLs and blocks loopback and
+private network addresses. The Nace NDI OCR driver added on 2026-12-10 uses a
+weaker check: it accepts any URL with a valid scheme and a host. The check
+allows private and loopback hosts on purpose.
+
+Any authenticated user can create a Nace provider instance and set its
+`base_url`. The OCR call builds the request by joining `base_url` with a fixed
+path suffix such as `documents/parse`. A `#` in `base_url` makes the URL
+parser drop everything after it, so the attacker also controls the path and
+query of the request.
+
+As a result, the RAGFlow server sends HTTP requests to an internal host of the
+attacker's choice. It sends `POST` for the parse request. If the target returns
+a 2xx JSON body with `job_id`, the server also sends `GET` (poll) and `DELETE`
+(cleanup) to the same path.
+
+## Attack path
+
+```text
+authenticated user (self-registered tenant owner)
+  -> PUT /api/v1/providers  {"provider_name":"Nace"}
+  -> POST /api/v1/providers/Nace/instances
+       base_url = "http://127.0.0.1:9381/internal/admin?x=1#"
+  -> POST /api/v1/file/ocr
+       model = ndi-parse-low@probe2@Nace
+  -> NaceModel.ndiClient()  (AssertURLSchemeSafe only; no DNS/IP check)
+  -> joinURL(base_url, "documents/parse") + "?wait_seconds=0"
+  -> Go URL parser drops "documents/parse?wait_seconds=0" after the '#'
+  -> outbound POST /internal/admin?x=1
+  -> on 2xx JSON {"job_id":...}: GET /internal/admin?x=1 (poll)
+                                DELETE /internal/admin?x=1 (cleanup)
+```
+
+## Potential harm
+
+- **Internal reachability:** the server sends requests to loopback, RFC1918,
+  link-local, and internal DNS names that are normally blocked by
+  `common.AssertURLSafe`.
+- **Attacker-chosen path and query:** the `#` fragment trick removes the fixed
+  driver suffix from the effective request.
+- **Multiple methods:** POST for the parse request, plus GET and DELETE when
+  the target returns a 2xx JSON `job_id`.
+- **Limited readback:** non-2xx JSON `code`/`message` values are reflected in
+  the API error, clipped to 300 runes (`naceNDIMaxErrorText`). Status and timing
+  differences are observable.
+- **Fixed body:** the POST JSON is fixed except for `source.url`; the
+  `Authorization` header is `Bearer <apiKey>` from the attacker's own instance.
+- **Affected deployments:** RAGFlow v1.1.0 deployments with the built-in Nace
+  provider where untrusted users can register or manage provider instances.
+
+## Affected
+
+- `infiniflow/ragflow` @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (v1.1.0 line)
+- Nace NDI OCR driver: `internal/entity/models/nace_ndi.go` (introduced in
+  `e79495805427adb2290ebc330baee2a760119114`, 2026-12-10, PR #23397)
+- API surface: `PUT /api/v1/providers`,
+  `POST /api/v1/providers/Nace/instances`, `POST /api/v1/file/ocr`
+
+Distinctness from prior work: GitHub issue #22870 / CVE-2026-49951 concerned
+provider `base_url` SSRF in earlier code and was fixed before commit `e794958`;
+GitHub issue #23587 / PR #23591 concerns Nace same-origin key handling, not the
+NDI transport. No public report of this Nace NDI path was found.
+
+## Severity
+
+- **High 7.2** — `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N`
+- Requires any authenticated user; self-registration creates a personal tenant
+  with role `owner`.
+- Fixed POST body and attacker-supplied bearer key limit immediate data
+  extraction.
+
+## What is proven
+
+- Strict guard negative control: `common.AssertURLSafe("http://127.0.0.1:<port>/v1")`
+  rejects loopback with `URL resolves to a non-public address (127.0.0.1), which is not allowed`.
+- Model-level PoC: Nace NDI client accepts a loopback `base_url` and sends the
+  request.
+- Service-level PoC (`TestZZProbeNaceNDIServiceE2E`): loopback server observed
+  `POST /v1/documents/parse?wait_seconds=0`, then, with a `#` fragment
+  `base_url`, `POST /internal/admin?x=1`, `GET /internal/admin?x=1`, and
+  `DELETE /internal/admin?x=1`.
+- Error reflection: a 403 JSON error body with marker
+  `INTERNAL-ONLY-MARKER-9f3a` was returned in the API error text.
+- Not verified: no live RAGFlow HTTP server was run; endpoint shape and route
+  registration were confirmed by source inspection.
+
+## Repo layout
+
+- `README.md` — this file
+- `AGENTS.md` — agent entry point
+- `advisory.json` — machine-readable finding facts
+- `PRIORITY.md` — authorship and first-disclosure record
+- `cve-submission/` — submission pack:
+  - `advisory.md` — paste-ready advisory
+  - `attack-path-simple.md` — plain-language narrative
+  - `attacker-cost.md` — effort/exposure analysis
+  - `range-verification.txt` — version scope and verification notes
+  - `MANIFEST.txt` — submission file list
+  - `report_20261217_164937.md` — full report (authoritative copy)
+  - `pocs/` — copies of the PoC test files
+- `disclosure/contact-log.md` — contact log (no contacts yet)
+- `pocs/` — Go test PoCs:
+  - `zz_probe_nace_ndi_ssrf_test.go` — model-level transport check
+  - `zz_probe_nace_ndi_chain_test.go` — service-level end-to-end chain
+- `evidence/` — environment, test output, code excerpts, `SHA256SUMS.txt`
+
+## Reproduce
+
+Prerequisites: Go 1.25.x; clean checkout of commit
+`9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5`; `CGO_ENABLED=0`.
+
+```bash
+PACK=/path/to/ragflow-cve
+SRC=/tmp/ragflow-upstream
+git clone https://github.com/infiniflow/ragflow.git "$SRC"
+cd "$SRC" && git checkout 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5
+cp "$PACK/pocs/zz_probe_nace_ndi_chain_test.go" internal/service/
+CGO_ENABLED=0 go test ./internal/service \
+    -run TestZZProbeNaceNDIServiceE2E -count=1 -v
+rm internal/service/zz_probe_nace_ndi_chain_test.go
+```
+
+Expected output is in [`evidence/02_service_e2e_test.txt`](evidence/02_service_e2e_test.txt).
+
+## Report metadata
+
+| Field | Value |
+|---|---|
+| Target | https://github.com/infiniflow/ragflow |
+| Version / commit | v1.1.0 line, HEAD `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (verified against `origin/main` 2026-12-17T16:49Z) |
+| Engagement dir | `/home/teycir/BugBounty/ragflow/20261217/164937` |
+| Generated (UTC) | 2026-12-17T16:52:58Z |
+| Scope | Source audit of commit `9f68f4f`; model-level and service-level PoC executed locally |
+| Status | FINAL — private disclosure only until CVE assigned per `disclosure-kit/POLICY.md` |
+| Disclosure | No vendor contact or CNA submission yet; escrow record `RAGFLOW-NDI-SSRF-01` sealed 2026-12-17 |
+
+## Disclosure status
+
+Private. No vendor notification has been sent yet. No CVE or GHSA is assigned.
+Per `disclosure-kit/POLICY.md`, this repository must stay private until the
+disclosure gate passes.
+
+## Evidence
+
+- `evidence/01_environment.txt` — UTC time, HEAD and `origin/main`, commit metadata
+- `evidence/02_service_e2e_test.txt` — service-level PoC output (POST/GET/DELETE observed)
+- `evidence/03_models_probe_test.txt` — model-level PoC output
+- `evidence/04_root_cause_code_excerpts.txt` — vulnerable code excerpts with line numbers
+- `evidence/SHA256SUMS.txt` — integrity manifest for `evidence/`
+
+## License
+
+[MIT License](LICENSE) — Copyright (c) 2026 Teycir
