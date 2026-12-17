@@ -36,7 +36,13 @@ all proof was produced locally against the checked-out source.
 | 2026-12-17T16:51:36Z | Model-level and service-level PoCs pass against local loopback servers; negative control confirms strict guard rejects loopback | [evidence/02_service_e2e_test.txt](evidence/02_service_e2e_test.txt) · [evidence/03_models_probe_test.txt](evidence/03_models_probe_test.txt) |
 | 2026-12-17T16:52:58Z | Report generated; no vendor contact or CNA submission made yet | [report](cve-submission/report_20261217_164937.md) |
 | 2026-12-17T17:05:27Z | HTTP-level end-to-end PoC added and passes across the real Gin routes (`/api/v1/providers`, `/api/v1/providers/Nace/instances`, `/api/v1/file/ocr`); `reproduce_all.sh` prints `ALL POCS PASSED` | [evidence/05_http_e2e_test.txt](evidence/05_http_e2e_test.txt) |
-| 2026-12-17 | Duplicate check: no public Nace NDI OCR SSRF report; main still at `9f68f4f`; fixed login route in live exploit script and code line refs in advisory | this file |
+| 2026-12-17 | Duplicate check (GitHub/CVE web search): no public report of Nace NDI OCR SSRF; `origin/main` still at `9f68f4f` (same vulnerable `AssertURLSchemeSafe` transport) | this section |
+| 2026-12-17 | Checked CVE-2026-49951 — RAGFlow < 0.27.0 Python `set_api_key` SSRF; different endpoint and version | [CVE-2026-49951](https://www.cve.org/CVERecord?id=CVE-2026-49951) |
+| 2026-12-17 | Checked GitHub issue #22870 (open; connection/model-list endpoints; proposed fix PR #22933) and issue #23587 / PR #23591 (saved-key forwarding for Nace) — both distinct from the NDI transport | [#22870](https://github.com/infiniflow/ragflow/issues/22870) · [#23587](https://github.com/infiniflow/ragflow/issues/23587) |
+| 2026-12-17 | Checked prior 2026-12-06 engagement (commit `ab0327f`): no Nace or NDI finding | prior engagement report |
+| 2026-12-17 | Fixed login route in live exploit script and code line refs in advisory | commit `f7411b3` |
+
+**Novelty:** RT-01 is a new Nace NDI OCR SSRF path. No public report, CVE, or issue covers it as of 2026-12-17. The closest reports cover different endpoints or versions.
 
 ## Vulnerabilities found
 
