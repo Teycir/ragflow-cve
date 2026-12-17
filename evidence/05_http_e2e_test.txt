@@ -1,0 +1,12 @@
+UTC: 2026-12-17T17:05:27Z
+Command: cd ~/audits/ragflow && CGO_ENABLED=0 go test ./internal/handler -run TestZZProbeNaceNDIHTTPE2E -count=1 -v
+--- output ---
+=== RUN   TestZZProbeNaceNDIHTTPE2E
+    zz_probe_nace_ndi_http_test.go:104: negative control: strict AssertURLSafe rejects loopback: URL resolves to a non-public address (127.0.0.1), which is not allowed
+    zz_probe_nace_ndi_http_test.go:176: POST /api/v1/file/ocr -> code=500 message=nace: parse: job probejob failed: probe_failed: PROBE-2XX
+    zz_probe_nace_ndi_http_test.go:182: loopback saw: POST /internal/admin?x=1 auth="Bearer sk-test" body={"figures":{"mode":"include"},"output":{"formats":["markdown","blocks"],"include_page_markers":false,"table_format":"markdown"},"parse_mode":"low","source":{"file_name":"a.pdf","type":"url","url":"https://example.com/a.pdf"}}
+    zz_probe_nace_ndi_http_test.go:182: loopback saw: GET /internal/admin?x=1 auth="Bearer sk-test" body=
+    zz_probe_nace_ndi_http_test.go:182: loopback saw: DELETE /internal/admin?x=1 auth="Bearer sk-test" body=
+--- PASS: TestZZProbeNaceNDIHTTPE2E (0.03s)
+PASS
+ok  	ragflow/internal/handler	0.063s

@@ -49,12 +49,15 @@ Read in this order: `advisory.json`, `README.md`, `PRIORITY.md`.
 | `cve-submission/` | Pack for the CNA (advisory, PoC copy, manifest, full report) |
 | `disclosure/` | Contact log (no contacts yet) |
 | `evidence/` | Environment, test output, code excerpts, checksum manifest |
-| `pocs/` | Go test PoCs (authorised lab use only) |
+| `pocs/` | Go test PoCs and live Python exploit (authorised lab use only) |
+| `reproduce_all.sh` | One-command self-verifying reproduction; prints `ALL POCS PASSED` |
 
 ## Integrity
 
 - `evidence/SHA256SUMS.txt` is checked from the repository root with
   `sha256sum -c evidence/SHA256SUMS.txt`.
+- `./reproduce_all.sh` runs the three Go tests (model, service, HTTP) and
+  exits non-zero unless every evidence marker is present.
 - Do not edit files covered by a checksum manifest.
 - Do not invent a CVE ID, a GHSA ID or a vendor statement.
 - PoCs are for systems you own or may test. Do not run them against third

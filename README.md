@@ -35,12 +35,13 @@ all proof was produced locally against the checked-out source.
 | 2026-12-17T16:49:50Z | Environment and HEAD verified (`9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5`) | [evidence/01_environment.txt](evidence/01_environment.txt) |
 | 2026-12-17T16:51:36Z | Model-level and service-level PoCs pass against local loopback servers; negative control confirms strict guard rejects loopback | [evidence/02_service_e2e_test.txt](evidence/02_service_e2e_test.txt) · [evidence/03_models_probe_test.txt](evidence/03_models_probe_test.txt) |
 | 2026-12-17T16:52:58Z | Report generated; no vendor contact or CNA submission made yet | [report](cve-submission/report_20261217_164937.md) |
+| 2026-12-17T17:05:27Z | HTTP-level end-to-end PoC added and passes across the real Gin routes (`/api/v1/providers`, `/api/v1/providers/Nace/instances`, `/api/v1/file/ocr`); `reproduce_all.sh` prints `ALL POCS PASSED` | [evidence/05_http_e2e_test.txt](evidence/05_http_e2e_test.txt) |
 
 ## Vulnerabilities found
 
 | ID | Vulnerability | Severity | CVSS 3.1 | CWE | Status |
 |---|---|---|---|---|---|
-| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | High | 7.2 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | CWE-918 | Confirmed (local service-level PoC); no CVE; vendor not yet notified |
+| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | High | 7.2 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs); no CVE; vendor not yet notified |
 
 Details, evidence, and PoCs: [`cve-submission/report_20261217_164937.md`](cve-submission/report_20261217_164937.md) · Submission drafts: [`cve-submission/`](cve-submission/) · Disclosure contact log: [`disclosure/contact-log.md`](disclosure/contact-log.md)
 
@@ -127,10 +128,18 @@ NDI transport. No public report of this Nace NDI path was found.
   `POST /v1/documents/parse?wait_seconds=0`, then, with a `#` fragment
   `base_url`, `POST /internal/admin?x=1`, `GET /internal/admin?x=1`, and
   `DELETE /internal/admin?x=1`.
+- HTTP-level PoC (`TestZZProbeNaceNDIHTTPE2E`): the real provider and OCR
+  handlers are mounted on a Gin router at the live routes. Real HTTP requests
+  `PUT /api/v1/providers`, `POST /api/v1/providers/Nace/instances`, and
+  `POST /api/v1/file/ocr` make the server send `POST`, `GET`, and `DELETE` to
+  the loopback target `/internal/admin?x=1`, with `Authorization: Bearer sk-test`.
 - Error reflection: a 403 JSON error body with marker
-  `INTERNAL-ONLY-MARKER-9f3a` was returned in the API error text.
-- Not verified: no live RAGFlow HTTP server was run; endpoint shape and route
-  registration were confirmed by source inspection.
+  `INTERNAL-ONLY-MARKER-9f3a` was returned in the API error text; the HTTP PoC
+  reflects `PROBE-2XX` from the target's error JSON.
+- Not verified: no full RAGFlow server process was run (database/Redis not
+  started); the HTTP PoC uses the real handlers, services, and database tables
+  with a stub auth middleware that sets the same identity the real middleware
+  sets.
 
 ## Repo layout
 
@@ -138,6 +147,7 @@ NDI transport. No public report of this Nace NDI path was found.
 - `AGENTS.md` — agent entry point
 - `advisory.json` — machine-readable finding facts
 - `PRIORITY.md` — authorship and first-disclosure record
+- `reproduce_all.sh` — one-command self-verifying reproduction (prints `ALL POCS PASSED`)
 - `cve-submission/` — submission pack:
   - `advisory.md` — paste-ready advisory
   - `attack-path-simple.md` — plain-language narrative
@@ -147,28 +157,59 @@ NDI transport. No public report of this Nace NDI path was found.
   - `report_20261217_164937.md` — full report (authoritative copy)
   - `pocs/` — copies of the PoC test files
 - `disclosure/contact-log.md` — contact log (no contacts yet)
-- `pocs/` — Go test PoCs:
+- `pocs/` — PoCs:
   - `zz_probe_nace_ndi_ssrf_test.go` — model-level transport check
   - `zz_probe_nace_ndi_chain_test.go` — service-level end-to-end chain
+  - `zz_probe_nace_ndi_http_test.go` — HTTP-level end-to-end chain through the real Gin handlers
+  - `exploit_ragflow_ndi_ssrf.py` — live exploit script for a running RAGFlow server
 - `evidence/` — environment, test output, code excerpts, `SHA256SUMS.txt`
 
 ## Reproduce
 
-Prerequisites: Go 1.25.x; clean checkout of commit
-`9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5`; `CGO_ENABLED=0`.
+Prerequisites: Go 1.25+ (tested with Go 1.27.4); `CGO_ENABLED=0`.
+
+### One command (local proof, no server or database needed)
 
 ```bash
-PACK=/path/to/ragflow-cve
-SRC=/tmp/ragflow-upstream
-git clone https://github.com/infiniflow/ragflow.git "$SRC"
-cd "$SRC" && git checkout 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5
-cp "$PACK/pocs/zz_probe_nace_ndi_chain_test.go" internal/service/
-CGO_ENABLED=0 go test ./internal/service \
-    -run TestZZProbeNaceNDIServiceE2E -count=1 -v
-rm internal/service/zz_probe_nace_ndi_chain_test.go
+cd /path/to/ragflow-cve
+./reproduce_all.sh
 ```
 
-Expected output is in [`evidence/02_service_e2e_test.txt`](evidence/02_service_e2e_test.txt).
+The script finds a RAGFlow checkout at commit `9f68f4f` (or fetches that commit
+automatically), copies the three Go test PoCs into a scratch checkout, runs
+them, checks the evidence markers, and prints `ALL POCS PASSED`. Set `SRC=` to
+use a specific checkout, or `KEEP=1` to keep the temporary clone.
+
+What it proves, in order:
+
+1. `TestZZProbeNaceNDILoopbackAndErrorLeak` (models package): the Nace NDI
+   transport sends a request to a loopback `base_url` and reflects the JSON
+   error body (`INTERNAL-ONLY-MARKER-9f3a`).
+2. `TestZZProbeNaceNDIServiceE2E` (service package): negative control shows
+   strict `AssertURLSafe` rejects loopback; the Nace path accepts the `#`
+   fragment `base_url` and sends POST, GET, and DELETE to
+   `/internal/admin?x=1`.
+3. `TestZZProbeNaceNDIHTTPE2E` (handler package): real HTTP requests to
+   `PUT /api/v1/providers`, `POST /api/v1/providers/Nace/instances`, and
+   `POST /api/v1/file/ocr` through the real Gin handlers produce the same
+   outbound POST, GET, and DELETE.
+
+Expected output is archived in [`evidence/02_service_e2e_test.txt`](evidence/02_service_e2e_test.txt),
+[`evidence/03_models_probe_test.txt`](evidence/03_models_probe_test.txt), and
+[`evidence/05_http_e2e_test.txt`](evidence/05_http_e2e_test.txt).
+
+### Live exploit against a running RAGFlow server
+
+```bash
+python3 pocs/exploit_ragflow_ndi_ssrf.py --target http://127.0.0.1:9380
+```
+
+The script registers a new user (or logs in with `--email`/`--password`, or
+uses `--token`), adds the Nace provider, creates an instance with
+`base_url=http://<listener>/internal/admin?x=1#`, calls `/api/v1/file/ocr`,
+and checks that its local listener received POST, GET, and DELETE. It exits 0
+only on full success. This script was syntax-checked but not run against a
+live RAGFlow server.
 
 ## Report metadata
 
