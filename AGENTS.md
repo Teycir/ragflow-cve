@@ -39,6 +39,10 @@ current as of 2026-12-17.
   model-list endpoints; proposed fix PR #22933). Also distinct from issue
   #23587 / PR #23591 (Nace saved-key forwarding). No public report of the Nace
   NDI OCR path was found on 2026-12-17; main was still at `9f68f4f`.
+- Accepted use: no `SECURITY.md` or published policy. Maintainers state
+  private-IP blocking is intentional SSRF protection; `ALLOW_ANY_HOST` is an
+  explicit opt-in, off by default. No maintainer statement accepts the Nace
+  NDI private-host exception.
 
 ## Where to look
 

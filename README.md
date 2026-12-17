@@ -41,8 +41,11 @@ all proof was produced locally against the checked-out source.
 | 2026-12-17 | Checked GitHub issue #22870 (open; connection/model-list endpoints; proposed fix PR #22933) and issue #23587 / PR #23591 (saved-key forwarding for Nace) — both distinct from the NDI transport | [#22870](https://github.com/infiniflow/ragflow/issues/22870) · [#23587](https://github.com/infiniflow/ragflow/issues/23587) |
 | 2026-12-17 | Checked prior 2026-12-06 engagement (commit `ab0327f`): no Nace or NDI finding | prior engagement report |
 | 2026-12-17 | Fixed login route in live exploit script and code line refs in advisory | commit `f7411b3` |
+| 2026-12-17 | Accepted-use check: no SECURITY.md or published security policy; maintainers state private-IP blocking is intentional SSRF protection; `ALLOW_ANY_HOST` is opt-in and off by default; no maintainer statement accepts Nace NDI private-host access | issues [#8230](https://github.com/infiniflow/ragflow/issues/8230) · [#20606](https://github.com/infiniflow/ragflow/issues/20606) · [configuration docs](https://ragflow.io/docs/configurations) |
 
 **Novelty:** RT-01 is a new Nace NDI OCR SSRF path. No public report, CVE, or issue covers it as of 2026-12-17. The closest reports cover different endpoints or versions.
+
+**Accepted use:** RAGFlow has no `SECURITY.md`; GitHub reports "No security policy detected". Maintainers state that private-IP blocking is intentional SSRF protection (issues #8230 and #20606). `ALLOW_ANY_HOST` is an explicit operator opt-in and is off by default. The Nace NDI code comment says private hosts are allowed because the base URL is "the operator's choice" (commit `e794958`), but the base URL is set by any authenticated tenant owner, and self-registration is enabled by default. No documentation or maintainer reply says this Nace NDI access is allowed or out of scope.
 
 ## Vulnerabilities found
 
