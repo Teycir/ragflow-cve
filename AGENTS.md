@@ -14,25 +14,32 @@ current as of 2026-12-17.
   sets `base_url`; a `#` fragment hides the driver path suffix, so the attacker
   controls host, port, path, and query. A 2xx JSON `job_id` triggers follow-up
   GET and DELETE requests.
-- **Affected:** main/nightly commits from `e794958` (2026-12-10, PR #23397)
-  through `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (verified 2026-12-17).
-  Release tag `v1.1.0` (`43ee1ef`, 2026-12-07) does not contain the driver.
-  No fixed commit at the checked HEAD.
+- **Affected:** main/nightly commits from `e794958` (2026-12-10, PR #23397;
+  introduced) onward; independently verified at
+  `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (2026-12-17); intermediate commits
+  were not individually tested. Release tag `v1.1.0` (`43ee1ef`, 2026-12-07)
+  does not contain the driver. No fixed commit at the checked HEAD.
 - **Fix status:** no fix recorded; no vendor contact made yet.
 - **CVE:** none. Do not invent one.
 - **Disclosure:** private. Escrow record `RAGFLOW-NDI-SSRF-01` sealed
-  2026-12-17 (`/home/teycir/BugBounty/private/RAGFLOW-NDI-SSRF-01`).
+  2026-12-17 (private local escrow, not in this repository).
 
 ## Findings
 
 | ID | Finding | Severity | CVSS 3.1 | Status |
 |---|---|---|---|---|
-| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` -> arbitrary internal HTTP requests | Medium | 5.0 `AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | Local model/service/HTTP PoC; no CVE |
+| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` -> arbitrary internal HTTP requests | Medium | 5.0 `AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | Local model/service/HTTP PoC (HTTP auth middleware stubbed); no CVE |
 
 - Preconditions: any authenticated user (when registration is enabled, the
   default, self-registration gives a personal tenant with role `owner`);
   built-in Nace provider available. Authorization path verified in source
-  (`evidence/06_scope_authz_check.txt`); no live server test.
+  (`evidence/06_scope_authz_check.txt`) and by a live local Docker deployment
+  at the verified commit (`evidence/07_live_deployment_test.txt`); no
+  production deployment test. The Go HTTP-level PoC stubs auth middleware.
+- CVSS rationale: `PR:L` (authenticated account required; default registration
+  is an authentication step), `C:L` (limited 300-rune error readback; no
+  sensitive extraction or integrity impact shown), `S:C` (request crosses to
+  another security authority).
 - Methods: POST (parse submit), plus GET (poll) and DELETE (cleanup) when the
   target returns a 2xx JSON `job_id`.
 - Fixed POST body; `Authorization: Bearer <apiKey>` from the attacker's own
@@ -58,7 +65,7 @@ Read in this order: `advisory.json`, `README.md`, `PRIORITY.md`.
 | `README.md` | Overview: timeline, findings table, reproduce steps |
 | `cve-submission/` | Pack for the CNA (advisory, PoC copy, manifest, full report) |
 | `disclosure/` | Contact log (no contacts yet) |
-| `evidence/` | Environment, test output, code excerpts, checksum manifest |
+| `evidence/` | Environment, test output, live deployment test, code excerpts, checksum manifest |
 | `pocs/` | Go test PoCs and live Python exploit (authorised lab use only) |
 | `reproduce_all.sh` | One-command self-verifying reproduction; prints `ALL POCS PASSED` |
 

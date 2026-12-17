@@ -1,6 +1,6 @@
 # Disclosure contact log — RAGFlow RT-01
 
-Target: `infiniflow/ragflow` main @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (affected range `e794958`..`9f68f4f`; not in release tag `v1.1.0`).
+Target: `infiniflow/ragflow` main @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (affected range from `e794958`; verified at `9f68f4f`; not in release tag `v1.1.0`).
 Status: discovery stage. No contacts have been sent.
 
 | # | Contact | Address | Purpose | Status | Date (UTC) | Reference |
@@ -18,4 +18,4 @@ Status: discovery stage. No contacts have been sent.
 ## References
 
 - Full report: [`../cve-submission/report_20261217_164937.md`](../cve-submission/report_20261217_164937.md)
-- Priority escrow: `/home/teycir/BugBounty/private/RAGFLOW-NDI-SSRF-01`
+- Priority escrow: `RAGFLOW-NDI-SSRF-01` (private local escrow, not in this repository)

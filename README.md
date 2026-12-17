@@ -6,8 +6,9 @@ CVE submission pack for a confirmed authenticated server-side request forgery
 checked out at commit `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (main; `pyproject.toml` version 1.1.0). The Nace NDI driver is not in release tag `v1.1.0` (`43ee1ef`, 2026-12-07).
 
 The finding is a new engagement (2026-12-17) and replaces the earlier
-2026-12-06 audit scaffold. No live production RAGFlow deployment was tested;
-all proof was produced locally against the checked-out source.
+2026-12-06 audit scaffold. No production RAGFlow deployment was tested. A
+local Docker deployment of the official nightly image at the verified commit
+was tested live (2026-12-17).
 
 ## Contents
 
@@ -35,14 +36,16 @@ all proof was produced locally against the checked-out source.
 | 2026-12-17T16:49:50Z | Environment and HEAD verified (`9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5`) | [evidence/01_environment.txt](evidence/01_environment.txt) |
 | 2026-12-17T16:51:36Z | Model-level and service-level PoCs pass against local loopback servers; negative control confirms strict guard rejects loopback | [evidence/02_service_e2e_test.txt](evidence/02_service_e2e_test.txt) · [evidence/03_models_probe_test.txt](evidence/03_models_probe_test.txt) |
 | 2026-12-17T16:52:58Z | Report generated; no vendor contact or CNA submission made yet | [report](cve-submission/report_20261217_164937.md) |
-| 2026-12-17T17:05:27Z | HTTP-level end-to-end PoC added and passes across the real Gin routes (`/api/v1/providers`, `/api/v1/providers/Nace/instances`, `/api/v1/file/ocr`); `reproduce_all.sh` prints `ALL POCS PASSED` | [evidence/05_http_e2e_test.txt](evidence/05_http_e2e_test.txt) |
+| 2026-12-17T17:05:27Z | HTTP-level PoC added and passes across the real Gin routes (`/api/v1/providers`, `/api/v1/providers/Nace/instances`, `/api/v1/file/ocr`); auth middleware is stubbed; `reproduce_all.sh` prints `ALL POCS PASSED` | [evidence/05_http_e2e_test.txt](evidence/05_http_e2e_test.txt) |
 | 2026-12-17 | Duplicate check (GitHub/CVE web search): no public report of Nace NDI OCR SSRF; `origin/main` still at `9f68f4f` (same vulnerable `AssertURLSchemeSafe` transport) | this section |
 | 2026-12-17 | Checked CVE-2026-49951 — RAGFlow < 0.27.0 Python `set_api_key` SSRF; different endpoint and version | [CVE-2026-49951](https://www.cve.org/CVERecord?id=CVE-2026-49951) |
 | 2026-12-17 | Checked GitHub issue #22870 (open; connection/model-list endpoints; proposed fix PR #22933) and issue #23587 / PR #23591 (saved-key forwarding for Nace) — both distinct from the NDI transport | [#22870](https://github.com/infiniflow/ragflow/issues/22870) · [#23587](https://github.com/infiniflow/ragflow/issues/23587) |
 | 2026-12-17 | Checked prior 2026-12-06 engagement (commit `ab0327f`): no Nace or NDI finding | prior engagement report |
 | 2026-12-17 | Fixed login route in live exploit script and code line refs in advisory | commit `f7411b3` |
 | 2026-12-17 | Accepted-use check: no SECURITY.md or published security policy; maintainers state private-IP blocking is intentional SSRF protection; `ALLOW_ANY_HOST` is opt-in and off by default; no maintainer statement accepts Nace NDI private-host access | issues [#8230](https://github.com/infiniflow/ragflow/issues/8230) · [#20606](https://github.com/infiniflow/ragflow/issues/20606) · [configuration docs](https://ragflow.io/docs/configurations) |
-| 2026-12-17 | Assessment review: release tag `v1.1.0` (2026-12-07) does not contain `e794958`; affected range is main/nightly `e794958`..`9f68f4f`; registration and provider permissions verified in source; CVSS corrected to Medium 5.0 (`C:L`) | [evidence/06_scope_authz_check.txt](evidence/06_scope_authz_check.txt) |
+| 2026-12-17 | Assessment review: release tag `v1.1.0` (2026-12-07) does not contain `e794958`; affected range is main/nightly from `e794958`; registration and provider permissions verified in source; CVSS corrected to Medium 5.0 (`C:L`) | [evidence/06_scope_authz_check.txt](evidence/06_scope_authz_check.txt) |
+| 2026-12-17 | Iteration-2 review: exploit listener and callback addresses split for Docker; Go toolchain reconciled to 1.27.4; version wording separates introduction (`e794958`) from verification (`9f68f4f`); CVSS `PR:L`/`C:L` rationale added; local paths removed; external package excludes `.git` | this section |
+| 2026-12-17T18:06Z | Live local Docker deployment of `infiniflow/ragflow:nightly` (`VERSION v1.1.0-289-g9f68f4f8b` = commit `9f68f4f`) tested: registration, login/token, provider, instance, OCR, and POST/GET/DELETE to attacker listener; exploit exited 0 | [evidence/07_live_deployment_test.txt](evidence/07_live_deployment_test.txt) |
 
 **Novelty:** RT-01 is a new Nace NDI OCR SSRF path. No public report, CVE, or issue covers it as of 2026-12-17. The closest reports cover different endpoints or versions.
 
@@ -52,7 +55,7 @@ all proof was produced locally against the checked-out source.
 
 | ID | Vulnerability | Severity | CVSS 3.1 | CWE | Status |
 |---|---|---|---|---|---|
-| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | Medium | 5.0 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs); no CVE; vendor not yet notified |
+| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | Medium | 5.0 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs; live local Docker deployment); no CVE; vendor not yet notified |
 
 Details, evidence, and PoCs: [`cve-submission/report_20261217_164937.md`](cve-submission/report_20261217_164937.md) · Submission drafts: [`cve-submission/`](cve-submission/) · Disclosure contact log: [`disclosure/contact-log.md`](disclosure/contact-log.md)
 
@@ -105,9 +108,10 @@ authenticated user (self-registered tenant owner)
   differences are observable.
 - **Fixed body:** the POST JSON is fixed except for `source.url`; the
   `Authorization` header is `Bearer <apiKey>` from the attacker's own instance.
-- **Affected deployments:** RAGFlow main/nightly builds from `e794958`
-  (2026-12-10) through `9f68f4f` with the built-in Nace provider, where
-  untrusted users can register or manage provider instances. Release tag
+- **Affected deployments:** RAGFlow main/nightly builds that contain the Nace
+  NDI driver (introduced `e794958`, 2026-12-10; independently verified at
+  `9f68f4f`, 2026-12-17; intermediate commits were not individually tested),
+  where untrusted users can register or manage provider instances. Release tag
   `v1.1.0` (2026-12-07) predates the Nace NDI driver.
 
 ## Affected
@@ -117,8 +121,9 @@ authenticated user (self-registered tenant owner)
   2026-12-07)
 - Nace NDI OCR driver: `internal/entity/models/nace_ndi.go` (introduced in
   `e79495805427adb2290ebc330baee2a760119114`, 2026-12-10, PR #23397)
-- Affected range: main/nightly commits `e794958` through `9f68f4f`; no fixed
-  commit at the checked HEAD.
+- Affected range: main/nightly commits from `e794958` onward; independently
+  verified at `9f68f4f`; intermediate commits were not individually tested; no
+  fixed commit at the checked HEAD.
 - API surface: `PUT /api/v1/providers`,
   `POST /api/v1/providers/Nace/instances`, `POST /api/v1/file/ocr`
 
@@ -142,6 +147,19 @@ Distinctness from prior work:
   scores 7.7. Confidentiality is set to `C:L` because demonstrated readback is
   limited to 300 runes of non-2xx JSON error fields; no sensitive data
   extraction or integrity impact was demonstrated.
+- `PR:L`: the attacker needs an authenticated account. Registration is enabled
+  by default and creates a personal tenant with role `owner`, so an account is
+  easy to get, but it is still an authentication step. An unauthenticated
+  network client cannot set `base_url`. `PR:N` would overstate access.
+- `C:L`: the demonstrated capability is an internal HTTP request primitive
+  with limited readback (300 runes of non-2xx JSON error fields) and
+  status/timing probing. No sensitive data extraction or integrity impact was
+  shown. `C:H` would overstate impact.
+- `S:C`: the vulnerable RAGFlow component makes requests to another security
+  authority (an internal service), so the scope-change element is used.
+- `AV:N` (API reachable over the network), `AC:L` (no special conditions),
+  `UI:N` (no victim interaction), `I:N`/`A:N` (no integrity or availability
+  impact demonstrated).
 - Requires any authenticated user; self-registration creates a personal tenant
   with role `owner` when registration is enabled (default).
 - Fixed POST body and attacker-supplied bearer key limit immediate data
@@ -162,17 +180,23 @@ Distinctness from prior work:
   `PUT /api/v1/providers`, `POST /api/v1/providers/Nace/instances`, and
   `POST /api/v1/file/ocr` make the server send `POST`, `GET`, and `DELETE` to
   the loopback target `/internal/admin?x=1`, with `Authorization: Bearer sk-test`.
+  The authentication middleware is stubbed: it sets the same identity the real
+  middleware sets after token validation. This is not a complete live
+  deployment reproduction.
 - Error reflection: a 403 JSON error body with marker
   `INTERNAL-ONLY-MARKER-9f3a` was returned in the API error text; the HTTP PoC
   reflects `PROBE-2XX` from the target's error JSON.
-- Authorization path (source only): public `POST /api/v1/users` is enabled by
+- Authorization path: public `POST /api/v1/users` is enabled by
   default; registration creates a personal tenant with role `owner`; provider
   creation checks `OperationCreate`; the owner has that permission. See
-  `evidence/06_scope_authz_check.txt`.
-- Not verified: no full RAGFlow server process was run (database/Redis not
-  started); the HTTP PoC uses the real handlers, services, and database tables
-  with a stub auth middleware that sets the same identity the real middleware
-  sets. The live Python script was not run.
+  `evidence/06_scope_authz_check.txt` and `evidence/07_live_deployment_test.txt`.
+- Live deployment (local Docker): the official nightly image at `9f68f4f`
+  (`v1.1.0-289-g9f68f4f8b`) ran with its real stack; public registration,
+  login, token validation via `AuthMiddleware`, provider/instance creation, and
+  OCR SSRF worked; `exploit_ragflow_ndi_ssrf.py` printed `EXPLOIT PASSED`.
+- Note: the Go HTTP-level PoC still uses a stub auth middleware; it is not a
+  complete live deployment reproduction. Live deployment proof is separate
+  (`evidence/07_live_deployment_test.txt`). No production deployment was tested.
 
 ## Repo layout
 
@@ -181,6 +205,7 @@ Distinctness from prior work:
 - `advisory.json` — machine-readable finding facts
 - `PRIORITY.md` — authorship and first-disclosure record
 - `reproduce_all.sh` — one-command self-verifying reproduction (prints `ALL POCS PASSED`)
+- `package_submission.sh` — builds the external archive without `.git`
 - `cve-submission/` — submission pack:
   - `advisory.md` — paste-ready advisory
   - `attack-path-simple.md` — plain-language narrative
@@ -192,14 +217,14 @@ Distinctness from prior work:
 - `disclosure/contact-log.md` — contact log (no contacts yet)
 - `pocs/` — PoCs:
   - `zz_probe_nace_ndi_ssrf_test.go` — model-level transport check
-  - `zz_probe_nace_ndi_chain_test.go` — service-level end-to-end chain
-  - `zz_probe_nace_ndi_http_test.go` — HTTP-level end-to-end chain through the real Gin handlers
+  - `zz_probe_nace_ndi_chain_test.go` — service-level chain probe
+  - `zz_probe_nace_ndi_http_test.go` — HTTP-level probe through the real Gin handlers (auth middleware stubbed)
   - `exploit_ragflow_ndi_ssrf.py` — live exploit script for a running RAGFlow server
 - `evidence/` — environment, test output, code excerpts, `SHA256SUMS.txt`
 
 ## Reproduce
 
-Prerequisites: Go 1.25+ (tested with Go 1.27.4); `CGO_ENABLED=0`.
+Prerequisites: Go 1.27.4 (`go.mod` requirement); `CGO_ENABLED=0`.
 
 ### One command (local proof, no server or database needed)
 
@@ -225,7 +250,7 @@ What it proves, in order:
 3. `TestZZProbeNaceNDIHTTPE2E` (handler package): real HTTP requests to
    `PUT /api/v1/providers`, `POST /api/v1/providers/Nace/instances`, and
    `POST /api/v1/file/ocr` through the real Gin handlers produce the same
-   outbound POST, GET, and DELETE.
+   outbound POST, GET, and DELETE. The auth middleware is stubbed.
 
 Expected output is archived in [`evidence/02_service_e2e_test.txt`](evidence/02_service_e2e_test.txt),
 [`evidence/03_models_probe_test.txt`](evidence/03_models_probe_test.txt), and
@@ -237,12 +262,24 @@ Expected output is archived in [`evidence/02_service_e2e_test.txt`](evidence/02_
 python3 pocs/exploit_ragflow_ndi_ssrf.py --target http://127.0.0.1:9380
 ```
 
+For a Docker deployment, split the bind address from the callback address:
+
+```bash
+python3 pocs/exploit_ragflow_ndi_ssrf.py \
+  --target http://127.0.0.1:9380 \
+  --listen-host 0.0.0.0 --listen-port 19399 \
+  --callback-host host.docker.internal --callback-port 19399
+```
+
+`--listen-host`/`--listen-port` control where the listener binds.
+`--callback-host`/`--callback-port` control the address put in `base_url`.
 The script registers a new user (or logs in with `--email`/`--password`, or
 uses `--token`), adds the Nace provider, creates an instance with
-`base_url=http://<listener>/internal/admin?x=1#`, calls `/api/v1/file/ocr`,
+`base_url=http://<callback>/internal/admin?x=1#`, calls `/api/v1/file/ocr`,
 and checks that its local listener received POST, GET, and DELETE. It exits 0
-only on full success. This script was syntax-checked but not run against a
-live RAGFlow server.
+only on full success. It was run against a live local Docker deployment at the
+verified commit (`EXPLOIT PASSED`, exit 0); see
+[`evidence/07_live_deployment_test.txt`](evidence/07_live_deployment_test.txt).
 
 ## Report metadata
 
@@ -250,9 +287,8 @@ live RAGFlow server.
 |---|---|
 | Target | https://github.com/infiniflow/ragflow |
 | Version / commit | main @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (`pyproject.toml` 1.1.0; not in release tag `v1.1.0`, `43ee1ef`, 2026-12-07); verified against `origin/main` 2026-12-17T16:49Z |
-| Engagement dir | `/home/teycir/BugBounty/ragflow/20261217/164937` |
 | Generated (UTC) | 2026-12-17T16:52:58Z |
-| Scope | Source audit of commit `9f68f4f`; model-level, service-level, and HTTP-level PoCs executed locally |
+| Scope | Source audit of commit `9f68f4f`; model-level, service-level, and HTTP-level Go PoCs; live local Docker deployment test on the official nightly image at `9f68f4f` |
 | Status | FINAL — private disclosure only until CVE assigned per `disclosure-kit/POLICY.md` |
 | Disclosure | No vendor contact or CNA submission yet; escrow record `RAGFLOW-NDI-SSRF-01` sealed 2026-12-17 |
 
@@ -270,6 +306,7 @@ disclosure gate passes.
 - `evidence/04_root_cause_code_excerpts.txt` — vulnerable code excerpts with line numbers
 - `evidence/05_http_e2e_test.txt` — HTTP-level PoC output through the real Gin handlers
 - `evidence/06_scope_authz_check.txt` — version scope, registration/permission path, and CVSS check
+- `evidence/07_live_deployment_test.txt` — live local Docker deployment test (registration, login, OCR SSRF, POST/GET/DELETE)
 - `evidence/SHA256SUMS.txt` — integrity manifest for `evidence/`
 
 ## License
