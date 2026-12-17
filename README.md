@@ -48,6 +48,7 @@ was tested live (2026-12-17).
 | 2026-12-17T18:06Z | Live local Docker deployment of `infiniflow/ragflow:nightly` (`VERSION v1.1.0-289-g9f68f4f8b` = commit `9f68f4f`) tested: registration, login/token, provider, instance, OCR, and POST/GET/DELETE to attacker listener; exploit exited 0 | [evidence/07_live_deployment_test.txt](evidence/07_live_deployment_test.txt) |
 | 2026-12-17T18:14:27Z | v0.3 report generated with live deployment evidence; chronology metadata separated original PoC verification (16:51:36Z) from live verification (18:06Z); superseded by v0.3.1 | commit `d24f1f8` |
 | 2026-12-17T18:26:36Z | v0.3.1 report corrects the commit-hash typo in live evidence, regenerates evidence checksums, removes the dangling policy reference, and renames the report to `report_20261217_182636.md`; no vendor contact yet | [report v0.3.1](cve-submission/report_20261217_182636.md) |
+| 2026-12-17 | Repository made public at https://github.com/Teycir/ragflow-cve (tag v0.3.1); vendor notice sent to support@ragflow.io; no CVE or CNA submission yet | [disclosure/2026-12-17-vendor-notice.eml](disclosure/2026-12-17-vendor-notice.eml) |
 
 **Novelty:** RT-01 is a new Nace NDI OCR SSRF path. No public report, CVE, or issue covers it as of 2026-12-17. The closest reports cover different endpoints or versions.
 
@@ -57,7 +58,7 @@ was tested live (2026-12-17).
 
 | ID | Vulnerability | Severity | CVSS 3.1 | CWE | Status |
 |---|---|---|---|---|---|
-| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | Medium | 5.0 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs; live local Docker deployment); no CVE; vendor not yet notified |
+| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | Medium | 5.0 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs; live local Docker deployment); no CVE; vendor notified 2026-12-17 |
 
 Details, evidence, and PoCs: [`cve-submission/report_20261217_182636.md`](cve-submission/report_20261217_182636.md) · Submission drafts: [`cve-submission/`](cve-submission/) · Disclosure contact log: [`disclosure/contact-log.md`](disclosure/contact-log.md)
 
@@ -294,13 +295,12 @@ verified commit (`EXPLOIT PASSED`, exit 0); see
 | Original PoC verification (UTC) | 2026-12-17T16:51:36Z (model/service); 2026-12-17T17:05:27Z (HTTP-level; auth stubbed) |
 | Live deployment verification (UTC) | 2026-12-17T18:06Z (local Docker, official nightly image at `9f68f4f`; not production) |
 | Scope | Source audit of commit `9f68f4f`; model-level, service-level, and HTTP-level Go PoCs; live local Docker deployment test on the official nightly image at `9f68f4f` |
-| Status | FINAL — private disclosure only until CVE assigned |
-| Disclosure | No vendor contact or CNA submission yet; escrow record `RAGFLOW-NDI-SSRF-01` sealed 2026-12-17 |
+| Status | FINAL — public advisory; vendor notified 2026-12-17; no CVE assigned yet |
+| Disclosure | Vendor notified by email to support@ragflow.io on 2026-12-17; no CNA submission yet; escrow record `RAGFLOW-NDI-SSRF-01` sealed 2026-12-17 |
 
 ## Disclosure status
 
-Private. No vendor notification has been sent yet. No CVE or GHSA is assigned.
-This repository must stay private until the disclosure gate passes.
+Public. Vendor notification was sent to support@ragflow.io on 2026-12-17. No CVE or GHSA is assigned yet. See [`disclosure/contact-log.md`](disclosure/contact-log.md).
 
 ## Evidence
 

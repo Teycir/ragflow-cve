@@ -1,15 +1,16 @@
 # Disclosure contact log — RAGFlow RT-01
 
 Target: `infiniflow/ragflow` main @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (affected range from `e794958`; verified at `9f68f4f`; not in release tag `v1.1.0`).
-Status: discovery stage. No contacts have been sent.
+Status: public disclosure; vendor notified 2026-12-17; no CVE assigned.
 
 | # | Contact | Address | Purpose | Status | Date (UTC) | Reference |
 |---|---------|---------|---------|--------|------------|-----------|
-| — | — | — | — | no contacts yet | — | — |
+| 1 | RAGFlow support | support@ragflow.io | Vendor security notice for RT-01 | Sent by email | 2026-12-17 | [2026-12-17-vendor-notice.eml](2026-12-17-vendor-notice.eml) |
 
 ## Watch items
 
-- [ ] Vendor notification (security advisory / GitHub private report)
+- [x] Vendor notification (sent to support@ragflow.io on 2026-12-17)
+- [ ] Vendor response / security contact
 - [ ] CNA submission (VulnCheck or MITRE)
 - [ ] CVE assignment — update `README.md`, `PRIORITY.md`, `advisory.json`, and this log
 - [ ] Fix release — re-verify against PoCs
@@ -17,5 +18,6 @@ Status: discovery stage. No contacts have been sent.
 
 ## References
 
+- Vendor notice: [`2026-12-17-vendor-notice.eml`](2026-12-17-vendor-notice.eml)
 - Full report v0.3.1: [`../cve-submission/report_20261217_182636.md`](../cve-submission/report_20261217_182636.md)
 - Priority escrow: `RAGFLOW-NDI-SSRF-01` (private local escrow, not in this repository)

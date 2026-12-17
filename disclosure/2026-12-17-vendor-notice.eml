@@ -1,0 +1,61 @@
+To: support@ragflow.io
+From: Teycir <teycir@gmail.com>
+Reply-To: Teycir <teycir@gmail.com>
+Subject: RAGFlow RT-01: Authenticated SSRF in Nace NDI OCR base_url (Medium 5.0)
+Date: Thu, 17 Dec 2026 18:40:31 +0000
+Message-ID: <20261217T184031Z.rt01@ragflow-cve.local>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Hello RAGFlow Security Team,
+
+I am reporting an authenticated server-side request forgery (SSRF) issue in
+RAGFlow main/nightly. The finding ID is RT-01.
+
+Summary
+- The Nace NDI OCR driver uses AssertURLSchemeSafe instead of the strict
+  AssertURLSafe guard. Loopback, private, link-local, and internal hosts are
+  accepted.
+- Any authenticated tenant owner can set a provider instance base_url and
+  trigger OCR. Self-registration is enabled by default and creates a personal
+  tenant with role owner.
+- A '#' fragment in base_url hides the appended path and query. This lets the
+  caller choose the internal HTTP path and query.
+- The server sends POST, and on a 2xx JSON job_id response also sends GET and
+  DELETE to the same path.
+- Non-2xx JSON error text is reflected into the API error up to 300 runes.
+  This gives limited readback and status/timing probing.
+
+Affected range
+- Introduced in commit e794958 (2026-12-10).
+- Affected: main/nightly commits from e794958 onward.
+- Independently verified at commit
+  9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5 on 2026-12-17.
+- Release tag v1.1.0 (2026-12-07) predates the driver and is not affected.
+- Intermediate commits were not tested individually.
+- No production deployment was tested. The live test used a local Docker
+  deployment of the official nightly image with the real authentication
+  middleware.
+
+Severity
+CVSS 3.1: 5.0 Medium
+CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N
+CWE-918
+
+Advisory, report, evidence, and reproducible PoCs:
+https://github.com/Teycir/ragflow-cve
+(report v0.3.1, tag v0.3.1)
+
+Remediation
+- Enforce the strict URL safety check on NDI requests.
+- Validate base_url and reject fragments, userinfo, and non-public addresses.
+- Use URL parsing instead of string concatenation.
+- Add a regression test that rejects a loopback base_url with a '#' fragment.
+
+I can provide more details or help test a fix. Please let me know if you want a
+coordinated disclosure timeline or a CVE request.
+
+Regards,
+Teycir
+https://github.com/Teycir

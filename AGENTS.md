@@ -19,7 +19,7 @@ current as of 2026-12-17.
   `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (2026-12-17); intermediate commits
   were not individually tested. Release tag `v1.1.0` (`43ee1ef`, 2026-12-07)
   does not contain the driver. No fixed commit at the checked HEAD.
-- **Fix status:** no fix recorded; no vendor contact made yet.
+- **Fix status:** no fix recorded; vendor notified by email to support@ragflow.io on 2026-12-17.
 - **CVE:** none. Do not invent one.
 - **Disclosure:** private. Escrow record `RAGFLOW-NDI-SSRF-01` sealed
   2026-12-17 (private local escrow, not in this repository).
