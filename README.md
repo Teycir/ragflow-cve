@@ -3,7 +3,7 @@
 CVE submission pack for a confirmed authenticated server-side request forgery
 (SSRF) vulnerability in the Nace NDI OCR path of
 [infiniflow/ragflow](https://github.com/infiniflow/ragflow). Verified on source
-checked out at commit `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (v1.1.0 line).
+checked out at commit `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (main; `pyproject.toml` version 1.1.0). The Nace NDI driver is not in release tag `v1.1.0` (`43ee1ef`, 2026-12-07).
 
 The finding is a new engagement (2026-12-17) and replaces the earlier
 2026-12-06 audit scaffold. No live production RAGFlow deployment was tested;
@@ -42,6 +42,7 @@ all proof was produced locally against the checked-out source.
 | 2026-12-17 | Checked prior 2026-12-06 engagement (commit `ab0327f`): no Nace or NDI finding | prior engagement report |
 | 2026-12-17 | Fixed login route in live exploit script and code line refs in advisory | commit `f7411b3` |
 | 2026-12-17 | Accepted-use check: no SECURITY.md or published security policy; maintainers state private-IP blocking is intentional SSRF protection; `ALLOW_ANY_HOST` is opt-in and off by default; no maintainer statement accepts Nace NDI private-host access | issues [#8230](https://github.com/infiniflow/ragflow/issues/8230) · [#20606](https://github.com/infiniflow/ragflow/issues/20606) · [configuration docs](https://ragflow.io/docs/configurations) |
+| 2026-12-17 | Assessment review: release tag `v1.1.0` (2026-12-07) does not contain `e794958`; affected range is main/nightly `e794958`..`9f68f4f`; registration and provider permissions verified in source; CVSS corrected to Medium 5.0 (`C:L`) | [evidence/06_scope_authz_check.txt](evidence/06_scope_authz_check.txt) |
 
 **Novelty:** RT-01 is a new Nace NDI OCR SSRF path. No public report, CVE, or issue covers it as of 2026-12-17. The closest reports cover different endpoints or versions.
 
@@ -51,7 +52,7 @@ all proof was produced locally against the checked-out source.
 
 | ID | Vulnerability | Severity | CVSS 3.1 | CWE | Status |
 |---|---|---|---|---|---|
-| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | High | 7.2 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs); no CVE; vendor not yet notified |
+| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | Medium | 5.0 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs); no CVE; vendor not yet notified |
 
 Details, evidence, and PoCs: [`cve-submission/report_20261217_164937.md`](cve-submission/report_20261217_164937.md) · Submission drafts: [`cve-submission/`](cve-submission/) · Disclosure contact log: [`disclosure/contact-log.md`](disclosure/contact-log.md)
 
@@ -104,14 +105,20 @@ authenticated user (self-registered tenant owner)
   differences are observable.
 - **Fixed body:** the POST JSON is fixed except for `source.url`; the
   `Authorization` header is `Bearer <apiKey>` from the attacker's own instance.
-- **Affected deployments:** RAGFlow v1.1.0 deployments with the built-in Nace
-  provider where untrusted users can register or manage provider instances.
+- **Affected deployments:** RAGFlow main/nightly builds from `e794958`
+  (2026-12-10) through `9f68f4f` with the built-in Nace provider, where
+  untrusted users can register or manage provider instances. Release tag
+  `v1.1.0` (2026-12-07) predates the Nace NDI driver.
 
 ## Affected
 
-- `infiniflow/ragflow` @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (v1.1.0 line)
+- `infiniflow/ragflow` main @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5`
+  (`pyproject.toml` version 1.1.0; not in release tag `v1.1.0`, `43ee1ef`,
+  2026-12-07)
 - Nace NDI OCR driver: `internal/entity/models/nace_ndi.go` (introduced in
   `e79495805427adb2290ebc330baee2a760119114`, 2026-12-10, PR #23397)
+- Affected range: main/nightly commits `e794958` through `9f68f4f`; no fixed
+  commit at the checked HEAD.
 - API surface: `PUT /api/v1/providers`,
   `POST /api/v1/providers/Nace/instances`, `POST /api/v1/file/ocr`
 
@@ -130,9 +137,13 @@ Distinctness from prior work:
 
 ## Severity
 
-- **High 7.2** — `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N`
+- **Medium 5.0** — `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N`
+- The earlier text said High 7.2. That score was wrong: the old `C:H` vector
+  scores 7.7. Confidentiality is set to `C:L` because demonstrated readback is
+  limited to 300 runes of non-2xx JSON error fields; no sensitive data
+  extraction or integrity impact was demonstrated.
 - Requires any authenticated user; self-registration creates a personal tenant
-  with role `owner`.
+  with role `owner` when registration is enabled (default).
 - Fixed POST body and attacker-supplied bearer key limit immediate data
   extraction.
 
@@ -154,10 +165,14 @@ Distinctness from prior work:
 - Error reflection: a 403 JSON error body with marker
   `INTERNAL-ONLY-MARKER-9f3a` was returned in the API error text; the HTTP PoC
   reflects `PROBE-2XX` from the target's error JSON.
+- Authorization path (source only): public `POST /api/v1/users` is enabled by
+  default; registration creates a personal tenant with role `owner`; provider
+  creation checks `OperationCreate`; the owner has that permission. See
+  `evidence/06_scope_authz_check.txt`.
 - Not verified: no full RAGFlow server process was run (database/Redis not
   started); the HTTP PoC uses the real handlers, services, and database tables
   with a stub auth middleware that sets the same identity the real middleware
-  sets.
+  sets. The live Python script was not run.
 
 ## Repo layout
 
@@ -234,10 +249,10 @@ live RAGFlow server.
 | Field | Value |
 |---|---|
 | Target | https://github.com/infiniflow/ragflow |
-| Version / commit | v1.1.0 line, HEAD `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (verified against `origin/main` 2026-12-17T16:49Z) |
+| Version / commit | main @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (`pyproject.toml` 1.1.0; not in release tag `v1.1.0`, `43ee1ef`, 2026-12-07); verified against `origin/main` 2026-12-17T16:49Z |
 | Engagement dir | `/home/teycir/BugBounty/ragflow/20261217/164937` |
 | Generated (UTC) | 2026-12-17T16:52:58Z |
-| Scope | Source audit of commit `9f68f4f`; model-level and service-level PoC executed locally |
+| Scope | Source audit of commit `9f68f4f`; model-level, service-level, and HTTP-level PoCs executed locally |
 | Status | FINAL — private disclosure only until CVE assigned per `disclosure-kit/POLICY.md` |
 | Disclosure | No vendor contact or CNA submission yet; escrow record `RAGFLOW-NDI-SSRF-01` sealed 2026-12-17 |
 
@@ -253,6 +268,8 @@ disclosure gate passes.
 - `evidence/02_service_e2e_test.txt` — service-level PoC output (POST/GET/DELETE observed)
 - `evidence/03_models_probe_test.txt` — model-level PoC output
 - `evidence/04_root_cause_code_excerpts.txt` — vulnerable code excerpts with line numbers
+- `evidence/05_http_e2e_test.txt` — HTTP-level PoC output through the real Gin handlers
+- `evidence/06_scope_authz_check.txt` — version scope, registration/permission path, and CVSS check
 - `evidence/SHA256SUMS.txt` — integrity manifest for `evidence/`
 
 ## License

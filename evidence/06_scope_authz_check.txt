@@ -1,0 +1,168 @@
+RAGFlow RT-01 — scope, authorization, and CVSS check
+UTC: 2026-12-17T17:35:51Z
+Source checkout HEAD: 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5
+Origin/main at 2026-12-17T16:49Z: 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5
+
+== Version boundary ==
+pyproject.toml:3 -> version = "1.1.0"
+GitHub tag v1.1.0 -> commit 43ee1ef65c11b15f6979c7a487fed7cc47a3da98, committed 2026-12-07T11:49:22Z
+GitHub compare e794958...v1.1.0 -> status=behind, ahead_by=0, behind_by=90, total_commits=0
+GitHub compare v1.1.0...9f68f4f -> status=ahead, ahead_by=289, behind_by=0, total_commits=289
+=> Nace NDI commit e794958 (2026-12-10) is NOT in release tag v1.1.0 (2026-12-07).
+=> Affected: main/nightly/dev builds from e794958 through 9f68f4f. No fixed commit at checked HEAD.
+
+== Registration and authorization path (source at 9f68f4f) ==
+-- public register route (router_features_default.go:8-9)
+     7	func registerUnauthenticatedFeatureRoutes(apiNoAuth *gin.RouterGroup, r *Router) {
+     8		apiNoAuth.POST("/auth/login", r.userHandler.LoginByEmail)
+     9		apiNoAuth.POST("/users", r.userHandler.Register)
+    10		apiNoAuth.GET("/connectors/gmail/oauth/web/callback", r.connectorHandler.GmailWebOAuthCallback)
+-- default enable_register = true (internal/server/config/api_server_config.go:116-119)
+   116		apiServerConfig := &c.apiServer
+   117		apiServerConfig.Authentication.DisablePasswordLogin = false
+   118		apiServerConfig.Authentication.EnableRegister = true
+   119	
+-- EnableRegister env/config (internal/server/config/api_server_config.go:144-149)
+   144	func (c *Config) EnableRegister() bool {
+   145		if c.environments.EnableRegister != nil {
+   146			return *c.environments.EnableRegister
+   147		}
+   148		return c.apiServer.Authentication.EnableRegister
+   149	}
+-- docker/.env:410-411
+   410	REGISTER_ENABLED=1
+   411	ENABLE_REGISTER=1
+-- community registration proof is a no-op (internal/service/stub.go:129-132)
+   129	// consumeRegistrationProof is a no-op in the community edition.
+   130	func consumeRegistrationProof(context.Context, string) (common.ErrorCode, error) {
+   131		return common.CodeSuccess, nil
+   132	}
+-- register creates personal tenant with role owner (internal/service/user.go:204-220)
+   204			ID:        userID,
+   205			Name:      &tenantName,
+   206			ParserIDs: "naive:General,qa:Q&A,manual:Manual,table:Table,paper:Research Paper,book:Book,laws:Laws,presentation:Presentation,picture:Picture,one:One,audio:Audio,email:Email,tag:Tag",
+   207			Status:    &status,
+   208		}
+   209		userTenantID := common.GenerateToken()
+   210		userTenant := &entity.UserTenant{
+   211			ID:        userTenantID,
+   212			UserID:    userID,
+   213			TenantID:  userID,
+   214			Role:      "owner",
+   215			InvitedBy: userID,
+   216			Status:    &status,
+   217			LLMID:     llmID,
+   218			EmbdID:    embdID,
+   219			ASRID:     asrID,
+   220			Img2TxtID: img2txtID,
+-- authenticated routes (internal/router/router.go:213-215, 481-489, 513)
+   213		authorized := engine.Group("")
+   214		authorized.Use(r.authHandler.AuthMiddleware())
+   215		RegisterEEProtectedRouter(authorized, r)
+   481				provider := v1.Group("/providers", ToggleModel())
+   482				{
+   483					provider.GET("", r.providerHandler.ListProviders)
+   484					provider.PUT("", r.providerHandler.AddProvider)
+   485					provider.GET("/:provider_id_or_name", r.providerHandler.ShowProvider)
+   486					provider.DELETE("/:provider_id_or_name", r.providerHandler.DeleteProvider)
+   487					provider.GET("/:provider_id_or_name/models", r.providerHandler.ListModels)
+   488					provider.GET("/:provider_id_or_name/models/:model_name", r.providerHandler.ShowModel)
+   489					provider.POST("/:provider_id_or_name/instances", r.providerHandler.CreateProviderInstance)
+   513					command.POST("/file/ocr", r.providerHandler.OCRFile)
+-- AddModelProvider records current user as provider owner (internal/service/model_service.go:150-187)
+   150		userID := permission.UserIDFromContext(ctx)
+   151		if err := permission.NewDatabaseChecker(dao.DB).CheckFeature(ctx, "model_provider", permission.ActionEnable); err != nil {
+   152			code, normalizedErr := permissionresponse.NormalizeHidden(err)
+   153			return code, normalizedErr
+   154		}
+   155		if err := permission.NewDatabaseChecker(dao.DB).CheckFeature(ctx, permission.Feature("model_provider::"+providerName), permission.ActionEnable); err != nil {
+   156			code, normalizedErr := permissionresponse.NormalizeHidden(err)
+   157			return code, normalizedErr
+   158		}
+   159		tenantID, err := requireCurrentTenantID(ctx)
+   160		if err != nil {
+   161			code, normalizedErr := permissionresponse.NormalizeHidden(err)
+   162			return code, normalizedErr
+   163		}
+   164	
+   165		existing, err := m.modelProviderDAO.GetByTenantIDAndUserIDAndProviderName(ctx, dao.DB, tenantID, userID, providerName)
+   166		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+   167			return common.CodeServerError, err
+   168		}
+   169		if existing != nil {
+   170			return common.CodeSuccess, nil
+   171		}
+   172	
+   173		providerID := common.GenerateToken()
+   174	
+   175		tenantModelProvider := &entity.TenantModelProvider{
+   176			ID:           providerID,
+   177			UserID:       userID,
+   178			ProviderName: providerName,
+   179			TenantID:     tenantID,
+   180		}
+   181		err = m.modelProviderDAO.Create(ctx, dao.DB, tenantModelProvider)
+   182		if err != nil {
+   183			return common.CodeServerError, fmt.Errorf("fail to create model provider: %w", err)
+   184		}
+   185		return common.CodeSuccess, nil
+   186	}
+   187	
+-- provider resource: owner operations include create; owner branch grants all (internal/permission/model_resources.go:104-114, policy.go:568-572)
+   104	func modelProviderResource(provider *entity.TenantModelProvider) Resource {
+   105		return Resource{
+   106			integrationItem:   provider.ProviderName,
+   107			Ref:               ResourceRef{Kind: ResourceKindModelProvider, ID: provider.ID},
+   108			TenantID:          provider.TenantID,
+   109			OwnerUserID:       provider.UserID,
+   110			Visibility:        VisibilityTenant,
+   111			TenantRequirement: TenantMember,
+   112			OwnerOperations:   []Operation{OperationRead, OperationCreate, OperationUpdate, OperationDelete},
+   113			TenantOperations:  []Operation{OperationRead},
+   114			Active:            true,
+   568			return Access{}, fmt.Errorf("%w: unknown resource visibility %q", ErrInvalidPermission, resource.Visibility)
+   569		}
+   570		if userID == resource.OwnerUserID {
+   571			return resourceAccess(resource, AccessSourceOwner), nil
+   572		}
+-- CreateProviderInstance: operation create, then stores base_url (internal/service/model_service.go:861-890)
+   861	func (m *ModelProviderService) CreateProviderInstance(ctx context.Context, providerIDOrName, instanceName, apiKey, baseURL, region string, modelInfo []CreateInstanceModelInfo) (common.ErrorCode, error) {
+   862		providerIDOrName = strings.TrimSpace(providerIDOrName)
+   863		apiKey = strings.TrimSpace(apiKey)
+   864		baseURL = strings.TrimSpace(baseURL)
+   865		region = strings.TrimSpace(region)
+   866	
+   867		// Built-in-advertised providers have no DB row until first instance creation.
+   868		if err := builtinProviderHook().ensureProvider(ctx, providerIDOrName); err != nil {
+   869			return common.CodeServerError, err
+   870		}
+   871	
+   872		provider, err := m.resolveProviderInTenant(ctx, providerIDOrName, permission.OperationCreate)
+   873		if err != nil {
+   874			if permissionresponse.IsPermissionError(err) {
+   875				code, normalizedErr := permissionresponse.NormalizeHidden(err)
+   876				return code, normalizedErr
+   877			}
+   878			return common.CodeNotFound, fmt.Errorf("provider '%s' does not exist", providerIDOrName)
+   879		}
+   880		instanceID := common.GenerateToken()
+   881	
+   882		extra := make(map[string]string)
+   883		extra["region"] = region
+   884		extra["base_url"] = baseURL
+   885		extraByte, err := json.Marshal(extra)
+   886		if err != nil {
+   887			return common.CodeServerError, fmt.Errorf("fail to marshal extra: %w", err)
+   888		}
+   889		extraStr := string(extraByte)
+   890	
+
+== CVSS 3.1 ==
+CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N => 7.7 High
+CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N => 5.0 Medium
+Old vector score 7.2 was incorrect; correct score for C:H is 7.7.
+Selected vector uses C:L: limited readback (300-rune non-2xx JSON error fields) and internal requests only; no demonstrated sensitive data extraction or integrity impact.
+
+== Limits ==
+- Source review and local Go PoCs only; no live RAGFlow server deployment was tested.
+- Live Python exploit script was syntax-checked, not run.

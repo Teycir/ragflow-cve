@@ -5,25 +5,25 @@
   "source_of_truth": "This repository's own files. Null means not recorded here; never infer or invent values.",
   "title": "RAGFlow: authenticated SSRF in Nace NDI OCR base_url (RT-01)",
   "product": {
-    "name": "infiniflow/ragflow (v1.1.0 line)",
+    "name": "infiniflow/ragflow (main; pyproject 1.1.0)",
     "upstream": "https://github.com/infiniflow/ragflow"
   },
   "summary": "The Nace NDI OCR driver uses the lenient AssertURLSchemeSafe check instead of strict AssertURLSafe. It accepts loopback and private hosts. A tenant owner sets base_url; a '#' fragment hides the driver path suffix, so the attacker controls host, port, path, and query. The server sends POST, and on a 2xx JSON job_id also GET and DELETE, to the chosen internal endpoint.",
-  "affected": "commit 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5 (verified 2026-12-17). Nace NDI driver added in e794958 (2026-12-10, PR #23397).",
+  "affected": "main/nightly commits from e794958 (2026-12-10, PR #23397) through 9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5 (verified 2026-12-17). Release tag v1.1.0 (43ee1ef, 2026-12-07) predates the Nace NDI driver and is not affected. No fixed commit at the checked HEAD.",
   "fix_status": "No fix recorded; no vendor contact made yet.",
   "cwe": ["CWE-918"],
   "findings": [
     {
       "id": "RT-01",
       "title": "Authenticated SSRF in Nace NDI OCR base_url allows arbitrary internal HTTP requests",
-      "severity": "High",
+      "severity": "Medium",
       "cvss_version": "3.1",
-      "cvss_score": 7.2,
-      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N",
+      "cvss_score": 5.0,
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N",
       "cwe": ["CWE-918"],
       "cve": null,
-      "status": "Confirmed by local source audit, service-level PoC, and HTTP-level handler PoC; no vendor contact or CNA submission yet",
-      "note": "Any authenticated user; self-registration creates a personal tenant with role owner."
+      "status": "Confirmed by local source audit, model-level, service-level, and HTTP-level handler PoCs; authorization path checked in source; no live deployment test; no vendor contact or CNA submission yet",
+      "note": "Any authenticated user; when enabled (default), self-registration creates a personal tenant with role owner. Readback is limited to 300 runes of non-2xx JSON error fields. Earlier score 7.2 was incorrect; old C:H vector scores 7.7, and C:L (5.0) matches the demonstrated impact."
     }
   ],
   "cve": {
@@ -34,9 +34,10 @@
     "CVE-2026-49951"
   ],
   "disclosure": "Private discovery stage. Escrow record RAGFLOW-NDI-SSRF-01 sealed 2026-12-17. No vendor notice or CNA submission yet.",
-  "status": "Confirmed on commit 9f68f4f; no CVE; repository private.",
+  "status": "Confirmed on main commit 9f68f4f; not in v1.1.0 release tag; no CVE; repository private.",
   "notes": [
-    "CVE-2026-49951 concerned an earlier provider base_url SSRF path and was fixed before commit e794958; RT-01 is a separate Nace NDI transport issue."
+    "CVE-2026-49951 concerned an earlier provider base_url SSRF path and was fixed before commit e794958; RT-01 is a separate Nace NDI transport issue.",
+    "Version scope and authorization path evidence: evidence/06_scope_authz_check.txt."
   ],
   "files": {
     "readme": "README.md",

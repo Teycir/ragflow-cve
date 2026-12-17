@@ -8,14 +8,16 @@ current as of 2026-12-17.
 ## Summary
 
 - **Title:** RAGFlow: authenticated SSRF in Nace NDI OCR `base_url` (RT-01)
-- **Product:** infiniflow/ragflow (`v1.1.0` line, commit `9f68f4f`)
+- **Product:** infiniflow/ragflow (main @ `9f68f4f`; `pyproject.toml` 1.1.0; not in release tag `v1.1.0`)
 - **Issue:** the Nace NDI OCR driver uses `AssertURLSchemeSafe` instead of the
   strict `AssertURLSafe`. It accepts loopback/private hosts. The tenant owner
   sets `base_url`; a `#` fragment hides the driver path suffix, so the attacker
   controls host, port, path, and query. A 2xx JSON `job_id` triggers follow-up
   GET and DELETE requests.
-- **Affected:** commit `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (verified
-  2026-12-17). Nace NDI driver added in `e794958` (2026-12-10, PR #23397).
+- **Affected:** main/nightly commits from `e794958` (2026-12-10, PR #23397)
+  through `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (verified 2026-12-17).
+  Release tag `v1.1.0` (`43ee1ef`, 2026-12-07) does not contain the driver.
+  No fixed commit at the checked HEAD.
 - **Fix status:** no fix recorded; no vendor contact made yet.
 - **CVE:** none. Do not invent one.
 - **Disclosure:** private. Escrow record `RAGFLOW-NDI-SSRF-01` sealed
@@ -25,10 +27,12 @@ current as of 2026-12-17.
 
 | ID | Finding | Severity | CVSS 3.1 | Status |
 |---|---|---|---|---|
-| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` -> arbitrary internal HTTP requests | High | 7.2 `AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` | Local service-level PoC; no CVE |
+| RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` -> arbitrary internal HTTP requests | Medium | 5.0 `AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | Local model/service/HTTP PoC; no CVE |
 
-- Preconditions: any authenticated user (self-registration gives a personal
-  tenant with role `owner`); built-in Nace provider available.
+- Preconditions: any authenticated user (when registration is enabled, the
+  default, self-registration gives a personal tenant with role `owner`);
+  built-in Nace provider available. Authorization path verified in source
+  (`evidence/06_scope_authz_check.txt`); no live server test.
 - Methods: POST (parse submit), plus GET (poll) and DELETE (cleanup) when the
   target returns a 2xx JSON `job_id`.
 - Fixed POST body; `Authorization: Bearer <apiKey>` from the attacker's own

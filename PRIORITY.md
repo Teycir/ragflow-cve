@@ -7,7 +7,7 @@ with the repository URL once the repository is public.
 |---|---|
 | Finding | Authenticated SSRF in Nace NDI OCR `base_url` (attacker-chosen host, port, path, query) |
 | Finding ID | RT-01 / RAGFLOW-NDI-SSRF-01 |
-| Affected | `infiniflow/ragflow` @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (verified 2026-12-17) |
+| Affected | `infiniflow/ragflow` main/nightly `e794958` (2026-12-10) through `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (verified 2026-12-17); not in release tag `v1.1.0` (`43ee1ef`, 2026-12-07) |
 | Reporter | Teycir (<https://github.com/Teycir>) |
 | Public report | not yet public (private repository) |
 | Vendor notified | not yet |
@@ -15,7 +15,7 @@ with the repository URL once the repository is public.
 | GHSA | none |
 | CNA | none yet |
 | Priority escrow | `RAGFLOW-NDI-SSRF-01`, sealed 2026-12-17 with GPG signature and OpenTimestamps receipt (`/home/teycir/BugBounty/private/RAGFLOW-NDI-SSRF-01`) |
-| Report | `cve-submission/report_20261217_164937.md` — current sha256 `1bf3c6d388a5a65a7510abd16042e1c2cbbeef4ace678bade86bb816dd4de1a0` (post-errata); sealed pre-errata escrow copy sha256 `40c81d498f68929d5801c2b25d1da1e0d68fc1c10d131b2954d79a853d448cd2` |
+| Report | `cve-submission/report_20261217_164937.md` — current sha256 `0ddec0d92f1b4036da6f368f872511be6c7b8e273ad5be4a8af58eea6ef924fe` (assessment-review errata); prior post-errata sha256 `1bf3c6d388a5a65a7510abd16042e1c2cbbeef4ace678bade86bb816dd4de1a0`; sealed pre-errata escrow copy sha256 `40c81d498f68929d5801c2b25d1da1e0d68fc1c10d131b2954d79a853d448cd2` |
 
 ## Basis for priority
 

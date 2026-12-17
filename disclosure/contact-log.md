@@ -1,6 +1,6 @@
 # Disclosure contact log — RAGFlow RT-01
 
-Target: `infiniflow/ragflow` @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (v1.1.0 line).
+Target: `infiniflow/ragflow` main @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (affected range `e794958`..`9f68f4f`; not in release tag `v1.1.0`).
 Status: discovery stage. No contacts have been sent.
 
 | # | Contact | Address | Purpose | Status | Date (UTC) | Reference |
