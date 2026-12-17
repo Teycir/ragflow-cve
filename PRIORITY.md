@@ -15,7 +15,7 @@ with the repository URL once the repository is public.
 | GHSA | none |
 | CNA | none yet |
 | Priority escrow | `RAGFLOW-NDI-SSRF-01`, sealed 2026-12-17 with GPG signature and OpenTimestamps receipt (private local escrow, not in this repository) |
-| Report | `cve-submission/report_20261217_164937.md` — current sha256 `5703ad13701dde7c4fa3699b430c368ee5f335ca93c83519e012b2c6de177f65` (iteration-2 review: live deployment test + corrections); prior assessment-review sha256 `0ddec0d92f1b4036da6f368f872511be6c7b8e273ad5be4a8af58eea6ef924fe`; prior post-errata sha256 `1bf3c6d388a5a65a7510abd16042e1c2cbbeef4ace678bade86bb816dd4de1a0`; sealed pre-errata escrow copy sha256 `40c81d498f68929d5801c2b25d1da1e0d68fc1c10d131b2954d79a853d448cd2` |
+| Report | `cve-submission/report_20261217_181427.md` — current sha256 `77ca8981193e1d8d89a7203350390c9fef1fcd6c944958ff58fbb19f822c56a3` (v0.3: live deployment test + chronology metadata); prior iteration-2 report `report_20261217_164937.md` sha256 `5703ad13701dde7c4fa3699b430c368ee5f335ca93c83519e012b2c6de177f65`; prior assessment-review sha256 `0ddec0d92f1b4036da6f368f872511be6c7b8e273ad5be4a8af58eea6ef924fe`; prior post-errata sha256 `1bf3c6d388a5a65a7510abd16042e1c2cbbeef4ace678bade86bb816dd4de1a0`; sealed pre-errata escrow copy sha256 `40c81d498f68929d5801c2b25d1da1e0d68fc1c10d131b2954d79a853d448cd2` |
 
 ## Basis for priority
 

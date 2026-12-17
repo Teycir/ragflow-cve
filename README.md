@@ -35,7 +35,7 @@ was tested live (2026-12-17).
 | 2026-12-10 | Nace NDI OCR driver introduced in commit `e79495805427adb2290ebc330baee2a760119114` (PR #23397) | source history |
 | 2026-12-17T16:49:50Z | Environment and HEAD verified (`9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5`) | [evidence/01_environment.txt](evidence/01_environment.txt) |
 | 2026-12-17T16:51:36Z | Model-level and service-level PoCs pass against local loopback servers; negative control confirms strict guard rejects loopback | [evidence/02_service_e2e_test.txt](evidence/02_service_e2e_test.txt) · [evidence/03_models_probe_test.txt](evidence/03_models_probe_test.txt) |
-| 2026-12-17T16:52:58Z | Report generated; no vendor contact or CNA submission made yet | [report](cve-submission/report_20261217_164937.md) |
+| 2026-12-17T16:52:58Z | Initial report generated (v0.1); no vendor contact or CNA submission made yet | [report v0.3](cve-submission/report_20261217_181427.md) |
 | 2026-12-17T17:05:27Z | HTTP-level PoC added and passes across the real Gin routes (`/api/v1/providers`, `/api/v1/providers/Nace/instances`, `/api/v1/file/ocr`); auth middleware is stubbed; `reproduce_all.sh` prints `ALL POCS PASSED` | [evidence/05_http_e2e_test.txt](evidence/05_http_e2e_test.txt) |
 | 2026-12-17 | Duplicate check (GitHub/CVE web search): no public report of Nace NDI OCR SSRF; `origin/main` still at `9f68f4f` (same vulnerable `AssertURLSchemeSafe` transport) | this section |
 | 2026-12-17 | Checked CVE-2026-49951 — RAGFlow < 0.27.0 Python `set_api_key` SSRF; different endpoint and version | [CVE-2026-49951](https://www.cve.org/CVERecord?id=CVE-2026-49951) |
@@ -46,6 +46,7 @@ was tested live (2026-12-17).
 | 2026-12-17 | Assessment review: release tag `v1.1.0` (2026-12-07) does not contain `e794958`; affected range is main/nightly from `e794958`; registration and provider permissions verified in source; CVSS corrected to Medium 5.0 (`C:L`) | [evidence/06_scope_authz_check.txt](evidence/06_scope_authz_check.txt) |
 | 2026-12-17 | Iteration-2 review: exploit listener and callback addresses split for Docker; Go toolchain reconciled to 1.27.4; version wording separates introduction (`e794958`) from verification (`9f68f4f`); CVSS `PR:L`/`C:L` rationale added; local paths removed; external package excludes `.git` | this section |
 | 2026-12-17T18:06Z | Live local Docker deployment of `infiniflow/ragflow:nightly` (`VERSION v1.1.0-289-g9f68f4f8b` = commit `9f68f4f`) tested: registration, login/token, provider, instance, OCR, and POST/GET/DELETE to attacker listener; exploit exited 0 | [evidence/07_live_deployment_test.txt](evidence/07_live_deployment_test.txt) |
+| 2026-12-17T18:14:27Z | v0.3 report generated with live deployment evidence; chronology metadata separated original PoC verification (16:51:36Z) from live verification (18:06Z); report renamed to `report_20261217_181427.md`; no vendor contact yet | [report v0.3](cve-submission/report_20261217_181427.md) |
 
 **Novelty:** RT-01 is a new Nace NDI OCR SSRF path. No public report, CVE, or issue covers it as of 2026-12-17. The closest reports cover different endpoints or versions.
 
@@ -57,7 +58,7 @@ was tested live (2026-12-17).
 |---|---|---|---|---|---|
 | RT-01 | Authenticated SSRF in Nace NDI OCR `base_url` allows arbitrary internal HTTP requests | Medium | 5.0 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:N/A:N` | CWE-918 | Confirmed (local model, service, and HTTP-level PoCs; live local Docker deployment); no CVE; vendor not yet notified |
 
-Details, evidence, and PoCs: [`cve-submission/report_20261217_164937.md`](cve-submission/report_20261217_164937.md) · Submission drafts: [`cve-submission/`](cve-submission/) · Disclosure contact log: [`disclosure/contact-log.md`](disclosure/contact-log.md)
+Details, evidence, and PoCs: [`cve-submission/report_20261217_181427.md`](cve-submission/report_20261217_181427.md) · Submission drafts: [`cve-submission/`](cve-submission/) · Disclosure contact log: [`disclosure/contact-log.md`](disclosure/contact-log.md)
 
 ## The bug, simply
 
@@ -212,7 +213,7 @@ Distinctness from prior work:
   - `attacker-cost.md` — effort/exposure analysis
   - `range-verification.txt` — version scope and verification notes
   - `MANIFEST.txt` — submission file list
-  - `report_20261217_164937.md` — full report (authoritative copy)
+  - `report_20261217_181427.md` — full report v0.3 (authoritative copy)
   - `pocs/` — copies of the PoC test files
 - `disclosure/contact-log.md` — contact log (no contacts yet)
 - `pocs/` — PoCs:
@@ -287,7 +288,10 @@ verified commit (`EXPLOIT PASSED`, exit 0); see
 |---|---|
 | Target | https://github.com/infiniflow/ragflow |
 | Version / commit | main @ `9f68f4f8b38ca9c1e5f482d5df2b991f9ad648d5` (`pyproject.toml` 1.1.0; not in release tag `v1.1.0`, `43ee1ef`, 2026-12-07); verified against `origin/main` 2026-12-17T16:49Z |
-| Generated (UTC) | 2026-12-17T16:52:58Z |
+| Report version | v0.3 |
+| Generated (UTC) | 2026-12-17T18:14:27Z |
+| Original PoC verification (UTC) | 2026-12-17T16:51:36Z (model/service); 2026-12-17T17:05:27Z (HTTP-level; auth stubbed) |
+| Live deployment verification (UTC) | 2026-12-17T18:06Z (local Docker, official nightly image at `9f68f4f`; not production) |
 | Scope | Source audit of commit `9f68f4f`; model-level, service-level, and HTTP-level Go PoCs; live local Docker deployment test on the official nightly image at `9f68f4f` |
 | Status | FINAL — private disclosure only until CVE assigned per `disclosure-kit/POLICY.md` |
 | Disclosure | No vendor contact or CNA submission yet; escrow record `RAGFLOW-NDI-SSRF-01` sealed 2026-12-17 |

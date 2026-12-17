@@ -17,5 +17,5 @@ Status: discovery stage. No contacts have been sent.
 
 ## References
 
-- Full report: [`../cve-submission/report_20261217_164937.md`](../cve-submission/report_20261217_164937.md)
+- Full report v0.3: [`../cve-submission/report_20261217_181427.md`](../cve-submission/report_20261217_181427.md)
 - Priority escrow: `RAGFLOW-NDI-SSRF-01` (private local escrow, not in this repository)
